@@ -38,6 +38,11 @@ export const WAVE_BULL_HALF = 78750;
 // 横轴向预测终点之后延伸的块数（右侧留白，约 45 天）
 export const EXTEND_MARGIN_BLOCKS = 6480;
 
+// MVRV Z-Score 参考线与着色区间：Z ≤ 0 = 低估区（市值低于已实现市值），
+// Z ≥ 7 = 历史顶部区（LookIntoBitcoin 惯用阈值）。折线逐点着色复用狼波色谱，
+// 把 [lo, hi] 线性映射到 [0, 1]：蓝 = 低估，红 = 过热，与 WWI 同一语义方向
+export const MVRV_Z_RANGE = [0, 7];
+
 // 数据终端设计语言：不带 webfont，界面文字用系统无衬线、数字一律系统等宽
 export const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif';
 export const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
@@ -102,6 +107,7 @@ export const THEMES = {
     crosshairLabelBg: '#2a3448',
 
     phase: '#eab04d', // 狼波周期指数折线（0=熊底 → 1=牛顶）
+    mvrvRef: 'rgba(139, 147, 161, 0.55)', // MVRV Z 参考线（0 / 7）
 
     tagBg: 'rgba(14, 17, 23, 0.72)', // 标签胶囊统一底色（半透明减轻遮挡感）
     echoLabel: '#e4e8f0', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）
@@ -140,6 +146,7 @@ export const THEMES = {
     crosshairLabelBg: '#5b6472',
 
     phase: '#c88a2d', // 狼波周期指数折线（0=熊底 → 1=牛顶）
+    mvrvRef: 'rgba(118, 125, 138, 0.60)', // MVRV Z 参考线（0 / 7）
 
     tagBg: 'rgba(255, 255, 255, 0.75)', // 标签胶囊统一底色（半透明减轻遮挡感）
     echoLabel: '#111827', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）

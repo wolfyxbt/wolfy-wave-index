@@ -3,13 +3,16 @@
 // OHLC 读数、周期状态栏、顶部标签轴）
 import {
   DAY, HISTORY_START, BLOCK_BUCKETS, HALVING_INTERVAL, WAVE_BULL_HALF, COLORS, FONT, FONT_MONO, setTheme,
-  WAVE_COLOR_STOPS, waveColor,
+  WAVE_COLOR_STOPS, waveColor, MVRV_Z_RANGE,
 } from './config.js';
-import { createChartAndSeries, applyChartTheme, setLogScale } from './chart.js';
+import {
+  createChartAndSeries, applyChartTheme, setLogScale, setupMvrvScale, mvrvRefLines,
+} from './chart.js';
+import { fetchMvrvZ } from './mvrv.js';
 import { fetchBitstamp, fetchCoinbase, mergeCandles, fillGaps } from './data.js';
 import {
   loadHeightAnchors, fetchTipHeight, setTipAnchor, fillAnchorGap, getAnchorStats, heightAt, timeAtHeight,
-  aggregateByBlocks, extendBlocks, prependBlocks, waveIndexAt, waveHorizonHeight,
+  aggregateByBlocks, extendBlocks, prependBlocks, waveIndexAt, waveHorizonHeight, aggregateValuesByBlocks,
 } from './blocks.js';
 import { computePivots, buildAnnotations } from './pivots.js';
 import { t, setLang, I18N } from './i18n.js';
@@ -44,6 +47,10 @@ const TF_KEY = 'wolfy-tf';
 // 作为两者缺省值的兜底，老用户的选择不丢失）
 const ANNOT_HALVING_KEY = 'wolfy-annot-halving';
 const ANNOT_BANDS_KEY = 'wolfy-annot-bands';
+const MVRV_KEY = 'wolfy-mvrv'; // MVRV Z-Score 参考副图显隐
+
+// MVRV Z → 狼波色谱位置：MVRV_Z_RANGE [lo, hi] 线性映射到 [0, 1]（蓝 = 低估，红 = 过热）
+const mvrvNorm = (z) => (z - MVRV_Z_RANGE[0]) / (MVRV_Z_RANGE[1] - MVRV_Z_RANGE[0]);
 
 // 狼波色谱与 waveColor 定义在 config.js（与夹心填充/色标共用同一映射）
 
@@ -107,6 +114,8 @@ async function init() {
   // 最近一次构建的标注，按类别分组（减半日与牛熊市独立显隐）
   let built = { bands: [], halvings: [] };
   let builtPhase = { bands: [], halvings: [] };
+  let attachedMvrv = [];   // MVRV 参考副图的标注（满高色带与减半线）
+  let builtMvrv = { bands: [], halvings: [] };
   // 往期同位回声（十字线悬停时，之前各轮周期同一位置的视觉提示）：
   // 主图/副图各一个常驻 primitive，不受标注开关控制，随标注一起挂载/迁移
   const echoMain = new CycleEcho({ mode: 'price' });
@@ -124,12 +133,24 @@ async function init() {
     ...(bandsOn ? builtPhase.bands : []),
     echoPhase,
   ];
+  const currentMvrvPrims = () => [
+    ...(halvingOn ? builtMvrv.halvings : []),
+    ...(bandsOn ? builtMvrv.bands : []),
+  ];
   // 默认初始状态：标注开启、对数坐标、狼波着色、144 区块（日）；
   // 用户改过则从 localStorage 恢复（存的值非法时回落默认）
   const legacyAnnot = localStorage.getItem('wolfy-annot');
   let halvingOn = (localStorage.getItem(ANNOT_HALVING_KEY) ?? legacyAnnot) !== '0';
   let bandsOn = (localStorage.getItem(ANNOT_BANDS_KEY) ?? legacyAnnot) !== '0';
   let phaseOn = true;      // 狼波指数副图窗格显示中
+  let mvrvOn = localStorage.getItem(MVRV_KEY) !== '0'; // MVRV Z-Score 参考副图（默认显示）
+  let mvrvDaily = [];      // Coin Metrics 日频 [{ time, z, mvrv }]（浏览器现场拉取）
+  let mvrvByTime = new Map(); // 当前分桶下 桶起始高度 → Z（悬停信息卡查值）
+  let mvrvNow = null;      // 最新一日的 Z（十字线移开时回落显示）
+  let mvrvLines = [];      // Z = 0 / 7 参考线
+  // 声明在前：开关按钮在锚点表到齐前就可能被点击并触发 loadMvrv（避免 TDZ）
+  let mvrvLoading = false;
+  $('sk-mvrv').hidden = !mvrvOn; // 骨架屏的面板比例与实际布局一致
   let logOn = localStorage.getItem(SCALE_KEY) !== 'linear';
   const savedStyle = localStorage.getItem(STYLE_KEY);
   // 'candles' | 'line' | 'wave'，默认狼波着色
@@ -168,7 +189,10 @@ async function init() {
   let waveNow = null;      // 当前（今日）狼波指数值，十字线移开时回落显示
 
   const LWC = window.LightweightCharts;
-  const { chart, series, lineSeries, waveLine, phaseSolid, phaseDashed } = createChartAndSeries($('chart'));
+  const {
+    chart, series, lineSeries, waveLine, phaseSolid, phaseDashed, mvrvSeries,
+  } = createChartAndSeries($('chart'));
+  mvrvLines = mvrvRefLines(mvrvSeries, MVRV_Z_RANGE);
   let attachedHost = series; // 标注当前挂载的价格系列（随展示模式切换迁移）
   const styleHost = () => (chartStyle === 'line' ? lineSeries : chartStyle === 'wave' ? waveLine : series);
   // 初始可见性与默认展示模式对齐（chart.js 里 K 线是建图默认）
@@ -388,23 +412,43 @@ async function init() {
   chart.timeScale().subscribeVisibleLogicalRangeChange(renderBlockAxis);
   window.addEventListener('resize', renderBlockAxis);
 
-  // ── 狼波指数副图窗格的显隐 ──
-  // 隐藏 = 把两条指数系列移到主面板并设不可见（空面板被 LWC 自动移除，
-  // 主图占满全高）；显示 = 移回面板 1 并恢复线性坐标、留白与 4:1 高度。
-  // 开关按钮浮在窗格右上角，收起后退到图表右下角。
+  // ── 副图窗格布局：面板 0 = 主图；之后按顺序为狼波指数（可收起）、
+  // MVRV Z-Score（工具栏开关）。隐藏 = 系列移回主面板并设不可见（空面板被
+  // LWC 自动移除）。开关组合变化时先把副图系列全部收回主面板，再依次
+  // 建面板——面板下标随显隐变化，任何地方都不能写死下标。
+  // 狼波指数开关按钮浮在其窗格右上角，收起后退到主图面板右下角。
   const phaseBtn = $('phase-toggle');
   const phaseLegend = $('phase-legend');
-  function positionPhaseToggle() {
+  const mvrvLegend = $('mvrv-legend');
+  const phasePaneIndex = () => (phaseOn ? 1 : -1);
+  const mvrvPaneIndex = () => (mvrvOn ? (phaseOn ? 2 : 1) : -1);
+
+  // 各面板顶边（相对图表容器）与高度；分隔条宽度由总高反推
+  function paneGeometry() {
     const hostH = $('chart').clientHeight;
-    phaseBtn.style.right = '8px'; // 价格轴在左侧，右缘无轴
-    let top = hostH - 28; // 收起态：贴图表右下角
-    if (phaseOn) {
-      try {
-        const p0 = chart.paneSize(0).height;
-        const p1 = chart.paneSize(1).height;
-        top = p0 + Math.max(0, hostH - p0 - p1) + 5; // 面板顶 + 分隔条
-      } catch { /* 布局未就绪 */ }
+    const n = chart.panes().length;
+    const hs = [];
+    for (let i = 0; i < n; i++) hs.push(chart.paneSize(i).height);
+    const sep = n > 1 ? Math.max(0, hostH - hs.reduce((a, b) => a + b, 0)) / (n - 1) : 0;
+    const tops = [];
+    let y = 0;
+    for (let i = 0; i < n; i++) {
+      tops.push(y);
+      y += hs[i] + sep;
     }
+    return { hostH, hs, tops, sep };
+  }
+
+  function positionPhaseToggle() {
+    phaseBtn.style.right = '8px'; // 价格轴在左侧，右缘无轴
+    let top = $('chart').clientHeight - 28; // 布局未就绪时的兜底：贴图表右下角
+    let mvrvTop = null;
+    try {
+      const g = paneGeometry();
+      // 展开态：狼波窗格顶 + 分隔条；收起态：主图面板右下角
+      top = phaseOn ? g.tops[phasePaneIndex()] + 5 : g.hs[0] - 28;
+      if (mvrvOn) mvrvTop = g.tops[mvrvPaneIndex()] + 5;
+    } catch { /* 布局未就绪 */ }
     phaseBtn.style.top = `${top}px`;
     // 读数行贴面板左缘（左侧价格轴之右），与面板顶保持 10px（top 已含 +5）
     const inset = paneLeft() + 14;
@@ -412,6 +456,9 @@ async function init() {
     phaseLegend.style.left = `${inset}px`;
     phaseLegend.hidden = !phaseOn;
     if (phaseOn) phaseLegend.style.top = `${top + 5}px`;
+    mvrvLegend.style.left = `${inset}px`;
+    mvrvLegend.hidden = mvrvTop === null;
+    if (mvrvTop !== null) mvrvLegend.style.top = `${mvrvTop + 5}px`;
     updateNowGuide(); // 面板高度变化（拖分隔条/显隐副图）时同步重定位标记点
   }
   // 面板高度变化（拖分隔条/窗口缩放/显隐切换）都会引起画布尺寸变化
@@ -420,12 +467,27 @@ async function init() {
     paneObserver.disconnect();
     for (const cv of $('chart').querySelectorAll('canvas')) paneObserver.observe(cv);
   }
-  observePaneCanvases();
-  positionPhaseToggle();
 
-  function setPhaseVisible(on) {
-    phaseOn = on;
-    if (on) {
+  function detachSubPrims() {
+    for (const p of attachedPhase) phaseSolid.detachPrimitive(p);
+    for (const p of attachedMvrv) mvrvSeries.detachPrimitive(p);
+    attachedPhase = [];
+    attachedMvrv = [];
+  }
+  function attachSubPrims() {
+    attachedPhase = phaseOn ? currentPhasePrims() : [];
+    for (const p of attachedPhase) phaseSolid.attachPrimitive(p);
+    attachedMvrv = mvrvOn ? currentMvrvPrims() : [];
+    for (const p of attachedMvrv) mvrvSeries.attachPrimitive(p);
+  }
+
+  function layoutPanes() {
+    detachSubPrims();
+    // 先隐藏再收回主面板：可见的 0~1 / 负值系列不能在主图对数轴上停留
+    const subs = [phaseSolid, phaseDashed, mvrvSeries];
+    for (const sr of subs) sr.applyOptions({ visible: false });
+    for (const sr of subs) sr.moveToPane(0);
+    if (phaseOn) {
       phaseSolid.moveToPane(1);
       phaseDashed.moveToPane(1);
       phaseSolid.applyOptions({ visible: true });
@@ -435,30 +497,45 @@ async function init() {
         mode: LWC.PriceScaleMode.Normal,
         scaleMargins: { top: 0.06, bottom: 0.05 },
       });
-      try {
-        const panes = chart.panes();
-        panes[0].setStretchFactor(4);
-        panes[1].setStretchFactor(1);
-      } catch (e) { console.warn('副图高度设置失败（不影响功能）：', e); }
-      attachedPhase = currentPhasePrims();
-      for (const p of attachedPhase) phaseSolid.attachPrimitive(p);
-    } else {
-      for (const p of attachedPhase) phaseSolid.detachPrimitive(p);
-      attachedPhase = [];
-      phaseSolid.applyOptions({ visible: false });
-      phaseDashed.applyOptions({ visible: false });
-      phaseSolid.moveToPane(0);
-      phaseDashed.moveToPane(0);
     }
-    phaseBtn.classList.toggle('active', on);
-    phaseLegend.hidden = !on; // 同步隐藏，不等下面的重定位回调
+    if (mvrvOn) {
+      mvrvSeries.moveToPane(mvrvPaneIndex());
+      mvrvSeries.applyOptions({ visible: true });
+      setupMvrvScale(mvrvSeries);
+    }
+    // 主图 : 每个副图 = 4 : 1
+    try {
+      chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 4 : 1));
+    } catch (e) { console.warn('副图高度设置失败（不影响功能）：', e); }
+    attachSubPrims();
+    phaseBtn.classList.toggle('active', phaseOn);
+    $('mvrv-toggle').classList.toggle('active', mvrvOn);
+    phaseLegend.hidden = !phaseOn; // 同步隐藏，不等下面的重定位回调
+    mvrvLegend.hidden = !mvrvOn;
     requestAnimationFrame(() => {
       observePaneCanvases(); // 面板画布重建后重新观察
       positionPhaseToggle();
     });
   }
 
+  function setPhaseVisible(on) {
+    phaseOn = on;
+    layoutPanes();
+  }
+
+  function setMvrvVisible(on) {
+    mvrvOn = on;
+    localStorage.setItem(MVRV_KEY, on ? '1' : '0');
+    layoutPanes();
+    if (on && !mvrvDaily.length) loadMvrv(); // 之前加载失败：打开副图时立即重试
+    if (!on) hideNotice('mvrv');
+  }
+
+  layoutPanes();
+  positionPhaseToggle();
+
   phaseBtn.addEventListener('click', () => setPhaseVisible(!phaseOn));
+  $('mvrv-toggle').addEventListener('click', () => setMvrvVisible(!mvrvOn));
 
   function makeWatermark() {
     try {
@@ -521,6 +598,15 @@ async function init() {
       `${name}<b class="wave-text" style="color: ${waveTextColor(v)}">${v.toFixed(3)}</b>`;
   }
 
+  // MVRV 副图标题行：名称 + 读数（颜色 = 狼波色谱上的位置）+ 数据来源署名
+  function updateMvrvTitle(v = mvrvNow) {
+    const name = `<b>${t('mvrvPaneTitle')}</b>`;
+    const src = `<span class="legend-src">${t('mvrvSource')}</span>`;
+    mvrvLegend.innerHTML = v === null
+      ? `${name}${src}`
+      : `${name}<b class="wave-text" style="color: ${waveTextColor(mvrvNorm(v))}">${v.toFixed(2)}</b>${src}`;
+  }
+
   // ── 渲染管线 ──
   // newRawDaily 为 null 时复用现有日线（分桶/主题切换）；
   // 枢轴基于日线计算，图表数据按当前粒度分桶（time = 桶起始高度）
@@ -567,6 +653,17 @@ async function init() {
     phaseDashed.setData(dashedData);
     waveNow = waveIndexAt(hNow);
     updateWaveTitle();
+    // MVRV Z-Score：日频按与 K 线相同的分桶规则落到高度轴，只取 bars 已有的
+    // 时间键（不引入新逻辑坐标），每桶取最后一天；今日之后无数据
+    if (mvrvDaily.length) {
+      const validTimes = new Set(bars.map((b) => b.time));
+      const mv = aggregateValuesByBlocks(mvrvDaily, bucket, validTimes, ann.meta.todayPos, (r) => r.z)
+        .map((p) => ({ ...p, color: waveColor(mvrvNorm(p.value)) }));
+      mvrvSeries.setData(mv);
+      mvrvByTime = new Map(mv.map((p) => [p.time, p.value]));
+      mvrvNow = mv.at(-1)?.value ?? null;
+    }
+    updateMvrvTitle();
     // 标注挂载到当前可见的价格系列
     const host = styleHost();
     for (const p of attached) attachedHost.detachPrimitive(p);
@@ -574,10 +671,10 @@ async function init() {
     built = { bands: ann.bandPrims, halvings: ann.halvingPrims };
     attached = currentMainPrims();
     for (const p of attached) attachedHost.attachPrimitive(p);
-    for (const p of attachedPhase) phaseSolid.detachPrimitive(p);
+    detachSubPrims();
     builtPhase = { bands: ann.phaseBandPrims, halvings: ann.phaseHalvingPrims };
-    attachedPhase = phaseOn ? currentPhasePrims() : [];
-    for (const p of attachedPhase) phaseSolid.attachPrimitive(p);
+    builtMvrv = { bands: ann.mvrvBandPrims, halvings: ann.mvrvHalvingPrims };
+    attachSubPrims();
     idxCache = null;
     applyEcho(); // bars 已重建：悬停中的回声按新的分桶重新吸附
     if (fit) {
@@ -592,7 +689,10 @@ async function init() {
       positionPhaseToggle();
     }
     updateStats();
-    window.wolfy = { chart, series, phaseSolid, phaseDashed, pivots, candles: daily, bars, meta, anchors: getAnchorStats() }; // 调试用
+    window.wolfy = {
+      chart, series, phaseSolid, phaseDashed, mvrvSeries, mvrv: mvrvDaily,
+      pivots, candles: daily, bars, meta, anchors: getAnchorStats(),
+    }; // 调试用
   }
 
   // ── 顶栏统计 ──
@@ -739,6 +839,8 @@ async function init() {
     }
     const v = waveIndexAt(h);
     rows += row(waveTextColor(v), t('waveLabel'), v.toFixed(3));
+    const z = mvrvByTime.get(h);
+    if (z !== undefined) rows += row(waveTextColor(mvrvNorm(z)), t('mvrvLabel'), z.toFixed(2));
     // 周期阶段：狼波上行段 = 牛市，下行段 = 熊市
     const s = (((h + WAVE_BULL_HALF) % HALVING_INTERVAL) + HALVING_INTERVAL) % HALVING_INTERVAL;
     const isBull = s < 2 * WAVE_BULL_HALF;
@@ -785,6 +887,8 @@ async function init() {
       ? (param.seriesData.get(phaseSolid) ?? param.seriesData.get(phaseDashed))
       : null;
     updateWaveTitle(w ? w.value : waveNow);
+    const mz = param?.time !== undefined ? param.seriesData.get(mvrvSeries) : null;
+    updateMvrvTitle(mz ? mz.value : mvrvNow);
   });
 
   // 默认视图完整呈现全部价格历史：横向 [首根真实K线, 今日] 两侧各留
@@ -857,6 +961,7 @@ async function init() {
     $('halving-toggle').title = t('titleAnnotHalving');
     $('bands-toggle').title = t('titleAnnotBands');
     $('phase-toggle').title = t('titlePhase');
+    $('mvrv-toggle').title = t('titleMvrv');
     $('wave-scale').title = t('titleWaveScale');
     $('notice-close').setAttribute('aria-label', t('closeLabel'));
     $('about-toggle').title = t('titleAbout');
@@ -921,9 +1026,8 @@ async function init() {
     for (const p of attached) attachedHost.detachPrimitive(p);
     attached = currentMainPrims();
     for (const p of attached) attachedHost.attachPrimitive(p);
-    for (const p of attachedPhase) phaseSolid.detachPrimitive(p);
-    attachedPhase = phaseOn ? currentPhasePrims() : [];
-    for (const p of attachedPhase) phaseSolid.attachPrimitive(p);
+    detachSubPrims();
+    attachSubPrims();
   }
 
   $('halving-toggle').addEventListener('click', () => {
@@ -946,6 +1050,7 @@ async function init() {
     setTheme(themeName);
     document.documentElement.dataset.theme = themeName;
     applyChartTheme(chart, series, lineSeries, phaseSolid, phaseDashed);
+    mvrvLines = mvrvRefLines(mvrvSeries, MVRV_Z_RANGE, mvrvLines);
     makeWatermark();
     render(null); // 重建标注/标签轴以套用新配色（保留当前缩放）
   });
@@ -1251,6 +1356,27 @@ async function init() {
     connectPriceStream();
   }
 
+  // ── MVRV Z-Score：Coin Metrics 社区 API 现场拉取（与行情并行、不阻塞首屏）；
+  //   每日更新一次，6 小时重拉；失败只弹提示，副图留空，下一轮自动重试 ──
+  async function loadMvrv() {
+    if (mvrvLoading) return;
+    mvrvLoading = true;
+    try {
+      mvrvDaily = await fetchMvrvZ();
+      hideNotice('mvrv');
+      if (daily.length) render(null);
+    } catch (e) {
+      console.warn('MVRV Z-Score 数据加载失败：', e);
+      // 只在副图开着时提示，且不顶掉正在显示的其他来源提示（如链上高度中断）
+      const busy = !$('notice').hidden && $('notice').dataset.key !== 'mvrv';
+      if (!mvrvDaily.length && mvrvOn && !busy) showNotice(t('noticeMvrvFail'), 'mvrv');
+    } finally {
+      mvrvLoading = false;
+    }
+  }
+  loadMvrv();
+  setInterval(loadMvrv, 6 * 3600 * 1000);
+
   await loadHistory();
 
   // ── 切回前台 / 网络恢复：立即补拉并重连，不等下一个轮询周期 ──
@@ -1266,6 +1392,7 @@ async function init() {
     } else if (skError && !historyLoading) {
       loadHistory(); // 之前加载失败：回来时自动重试
     }
+    if (!mvrvDaily.length) loadMvrv(); // MVRV 首次拉取失败：回来时立即重试，不等 6 小时
     checkLinks();
   }
   document.addEventListener('visibilitychange', () => {

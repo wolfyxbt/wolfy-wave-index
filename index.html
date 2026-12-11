@@ -68,6 +68,10 @@
       <button id="bands-toggle" class="toggle-btn active" title="Show/hide bull/bear marks">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="3.5" y="5" width="7.5" height="14" rx="1.5"/><rect x="13" y="5" width="7.5" height="14" rx="1.5" opacity="0.45"/></svg>
       </button>
+      <!-- MVRV Z-Score 参考副图开关：折线 + 零轴虚线 -->
+      <button id="mvrv-toggle" class="toggle-btn active" title="Show/hide MVRV Z-Score pane">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15.5h18" stroke-dasharray="2 3" opacity="0.55"/><path d="M3 18l4.5-5 3.5 3 4.5-9 5.5 6"/></svg>
+      </button>
     </div>
     <div class="topbar-right">
       <div class="stats">
@@ -119,15 +123,17 @@
       <div id="now-line" class="now-line" hidden></div>
       <div id="legend" class="legend"><b>BTC/USD</b><b id="legend-price" class="legend-val"></b></div>
       <div id="phase-legend" class="legend phase-legend" hidden></div>
+      <div id="mvrv-legend" class="legend phase-legend" hidden></div>
       <div id="tooltip" class="chart-tooltip" hidden></div>
       <button id="phase-toggle" class="phase-toggle active" title="Show/hide Wave Index pane">
         <svg class="icon-collapse" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         <svg class="icon-expand" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg>
       </button>
-      <!-- 骨架屏：行情到齐前占住图表区（主图 : 副图 = 4 : 1），失败时在原位提示并可重试 -->
+      <!-- 骨架屏：行情到齐前占住图表区（主图 : 副图 : MVRV 副图 = 4 : 1 : 1），失败时在原位提示并可重试 -->
       <div id="skeleton" class="chart-skeleton" role="status" aria-busy="true" aria-label="Loading market data…">
         <div class="sk-pane sk-main"></div>
         <div class="sk-pane sk-sub"></div>
+        <div class="sk-pane sk-sub" id="sk-mvrv"></div>
         <div class="sk-error" id="sk-error" hidden>
           <div id="sk-error-text"></div>
           <button id="sk-retry" class="sk-retry" type="button">Retry</button>

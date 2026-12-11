@@ -135,6 +135,18 @@ export function createChartAndSeries(container) {
     scaleMargins: { top: 0.06, bottom: 0.05 },
   });
 
+  // MVRV Z-Score 参考副图：建图时先放在主面板并隐藏，由 main.js 的
+  // layoutPanes() 按开关状态移到独立面板（Z 可为负，须用线性坐标）。
+  // 逐点着色（颜色随数据传入）；0 与 7 两条参考线由 mvrvRefLines 维护
+  const mvrvSeries = chart.addSeries(LWC.LineSeries, {
+    priceScaleId: 'left',
+    lineWidth: 1.5,
+    visible: false,
+    priceFormat: { type: 'custom', formatter: (v) => v.toFixed(2), minMove: 0.01 },
+    priceLineVisible: true,
+    lastValueVisible: true,
+  });
+
   // 主图 : 副图 ≈ 4 : 1
   try {
     const panes = chart.panes();
@@ -144,7 +156,31 @@ export function createChartAndSeries(container) {
     console.warn('副图高度设置失败（不影响功能）：', e);
   }
 
-  return { chart, series, lineSeries, waveLine, phaseSolid, phaseDashed };
+  return { chart, series, lineSeries, waveLine, phaseSolid, phaseDashed, mvrvSeries };
+}
+
+// MVRV 面板的价格轴：每次移入新面板都是全新实例，须重设线性坐标与留白
+export function setupMvrvScale(mvrvSeries) {
+  const LWC = window.LightweightCharts;
+  mvrvSeries.priceScale().applyOptions({
+    mode: LWC.PriceScaleMode.Normal,
+    scaleMargins: { top: 0.08, bottom: 0.06 },
+  });
+}
+
+// MVRV 参考线（Z = 0 低估线、Z = 7 过热线）：主题切换时重建
+export function mvrvRefLines(mvrvSeries, levels, old = []) {
+  const LWC = window.LightweightCharts;
+  for (const l of old) mvrvSeries.removePriceLine(l);
+  return levels.map((price) => mvrvSeries.createPriceLine({
+    price,
+    color: COLORS.mvrvRef,
+    lineWidth: 1,
+    lineStyle: LWC.LineStyle.Dotted,
+    axisLabelVisible: true,
+    axisLabelColor: COLORS.crosshairLabelBg,
+    axisLabelTextColor: '#ffffff',
+  }));
 }
 
 // 主题切换时刷新图表配色（标注由调用方重建）
