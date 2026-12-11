@@ -191,6 +191,23 @@ export function aggregateByBlocks(dailyCandles, bucketSize) {
   return out;
 }
 
+// 日频数值序列 → 与 K 线同一分桶规则（桶 = floor(当日结束时的高度 / 桶宽)），
+// 每桶取最后一天的值（对应 K 线收盘）。validTimes 为 bars 的时间键集合：
+// 只输出图表横轴上已存在的点位，绝不向时间轴引入新的逻辑坐标；
+// maxTime 之后（未来推演区）不输出。rows: [{ time, ...fields }]，pick 取值
+export function aggregateValuesByBlocks(rows, bucketSize, validTimes, maxTime, pick) {
+  const out = [];
+  for (const r of rows) {
+    const b = Math.floor(heightAt(r.time + DAY) / bucketSize) * bucketSize;
+    if (b > maxTime || !validTimes.has(b)) continue;
+    const v = pick(r);
+    const last = out.at(-1);
+    if (last && last.time === b) last.value = v;
+    else if (!last || b > last.time) out.push({ time: b, value: v });
+  }
+  return out;
+}
+
 // 高度轴向未来延伸（whitespace 占位到 untilHeight）
 export function extendBlocks(bars, untilHeight, bucketSize) {
   const out = bars.slice();
