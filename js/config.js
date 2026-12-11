@@ -108,6 +108,10 @@ export const THEMES = {
 
     phase: '#eab04d', // 狼波周期指数折线（0=熊底 → 1=牛顶）
     mvrvRef: 'rgba(139, 147, 161, 0.55)', // MVRV Z 参考线（0 / 7）
+    // Z < 0 低估区间：取狼波色谱 0 端的蓝（= 熊底语义），副图满高填充 + 狼波副图底边色条
+    mvrvUnderFill: 'rgba(62, 120, 255, 0.30)',
+    mvrvUnderStrip: 'rgba(90, 140, 255, 0.95)',
+    mvrvUnderLabel: '#8fb2ff',
 
     tagBg: 'rgba(14, 17, 23, 0.72)', // 标签胶囊统一底色（半透明减轻遮挡感）
     echoLabel: '#e4e8f0', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）
@@ -147,6 +151,10 @@ export const THEMES = {
 
     phase: '#c88a2d', // 狼波周期指数折线（0=熊底 → 1=牛顶）
     mvrvRef: 'rgba(118, 125, 138, 0.60)', // MVRV Z 参考线（0 / 7）
+    // Z < 0 低估区间：取狼波色谱 0 端的蓝（= 熊底语义），副图满高填充 + 狼波副图底边色条
+    mvrvUnderFill: 'rgba(41, 98, 255, 0.20)',
+    mvrvUnderStrip: 'rgba(41, 98, 255, 0.85)',
+    mvrvUnderLabel: '#2962ff',
 
     tagBg: 'rgba(255, 255, 255, 0.75)', // 标签胶囊统一底色（半透明减轻遮挡感）
     echoLabel: '#111827', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）

@@ -18,6 +18,7 @@ import { computePivots, buildAnnotations } from './pivots.js';
 import { t, setLang, I18N } from './i18n.js';
 import { setSeriesData, timeToLogical, logicalToX } from './primitives/base.js';
 import { CycleEcho } from './primitives/cycle-echo.js';
+import { ZoneSpan, underZones } from './primitives/zone-span.js';
 
 const $ = (id) => document.getElementById(id);
 const fmtDate = (t) => new Date(t * 1000).toISOString().slice(0, 10);
@@ -116,6 +117,8 @@ async function init() {
   let builtPhase = { bands: [], halvings: [] };
   let attachedMvrv = [];   // MVRV 参考副图的标注（满高色带与减半线）
   let builtMvrv = { bands: [], halvings: [] };
+  // Z < 0 低估区间：MVRV 副图满高填充 + 狼波副图底边色条（随 MVRV 副图显隐）
+  let mvrvZones = { full: [], strip: [] };
   // 往期同位回声（十字线悬停时，之前各轮周期同一位置的视觉提示）：
   // 主图/副图各一个常驻 primitive，不受标注开关控制，随标注一起挂载/迁移
   const echoMain = new CycleEcho({ mode: 'price' });
@@ -131,11 +134,13 @@ async function init() {
   const currentPhasePrims = () => [
     ...(halvingOn ? builtPhase.halvings : []),
     ...(bandsOn ? builtPhase.bands : []),
+    ...(mvrvOn ? mvrvZones.strip : []),
     echoPhase,
   ];
   const currentMvrvPrims = () => [
     ...(halvingOn ? builtMvrv.halvings : []),
     ...(bandsOn ? builtMvrv.bands : []),
+    ...mvrvZones.full, // 后挂 = 画在牛熊底色之上
   ];
   // 默认初始状态：标注开启、对数坐标、狼波着色、144 区块（日）；
   // 用户改过则从 localStorage 恢复（存的值非法时回落默认）
@@ -601,7 +606,8 @@ async function init() {
   // MVRV 副图标题行：名称 + 读数（颜色 = 狼波色谱上的位置）+ 数据来源署名
   function updateMvrvTitle(v = mvrvNow) {
     const name = `<b>${t('mvrvPaneTitle')}</b>`;
-    const src = `<span class="legend-src">${t('mvrvSource')}</span>`;
+    const src = `<span class="legend-src"><i class="legend-swatch" style="background: ${COLORS.mvrvUnderStrip}"></i>`
+      + `${t('mvrvUnder')}</span><span class="legend-src">${t('mvrvSource')}</span>`;
     mvrvLegend.innerHTML = v === null
       ? `${name}${src}`
       : `${name}<b class="wave-text" style="color: ${waveTextColor(mvrvNorm(v))}">${v.toFixed(2)}</b>${src}`;
@@ -662,6 +668,11 @@ async function init() {
       mvrvSeries.setData(mv);
       mvrvByTime = new Map(mv.map((p) => [p.time, p.value]));
       mvrvNow = mv.at(-1)?.value ?? null;
+      const zones = underZones(mv, bucket);
+      mvrvZones = {
+        full: zones.map((z) => new ZoneSpan({ ...z, mode: 'full', label: t('mvrvUnder') })),
+        strip: zones.map((z) => new ZoneSpan({ ...z, mode: 'strip' })),
+      };
     }
     updateMvrvTitle();
     // 标注挂载到当前可见的价格系列
