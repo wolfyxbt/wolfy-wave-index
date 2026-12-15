@@ -42,12 +42,15 @@ export function computePivots(candles) {
 
 // 由枢轴推出全部标注 primitive，按类别分组返回（牛熊区着色与减半线
 // 各有独立的显隐开关）。todayH：当前链上高度；horizon：未来视界高度。
-// 返回 { bandPrims, halvingPrims, phaseBandPrims, phaseHalvingPrims, extendTo, meta }。
+// 返回 { bandPrims, halvingPrims, phaseBandPrims, phaseHalvingPrims,
+//        mvrvBandPrims, mvrvHalvingPrims, extendTo, meta }。
 export function buildAnnotations(pivots, todayH, horizon = null) {
   const bandPrims = [];         // 主图：牛熊夹心填充 + 类型标签
   const halvingPrims = [];      // 主图：减半竖线 + 竖排标签
   const phaseBandPrims = [];    // 副图对应两类
   const phaseHalvingPrims = [];
+  const mvrvBandPrims = [];     // MVRV 参考副图：满高色带 + 减半线
+  const mvrvHalvingPrims = [];
 
   // 枢轴坐标：区块高度
   const pts = pivots.map((p) => ({ ...p, pos: heightAt(p.time) }));
@@ -85,6 +88,7 @@ export function buildAnnotations(pivots, todayH, horizon = null) {
       labelColor: COLORS.halvingLabel,
     }));
     phaseHalvingPrims.push(new VertLine({ time: hgt, color: COLORS.halving }));
+    mvrvHalvingPrims.push(new VertLine({ time: hgt, color: COLORS.halving }));
   }
 
   // 牛熊区间：由狼波周期指数（纯区块制）推导——牛市 = 减半 ± 78,750 区块
@@ -113,6 +117,7 @@ export function buildAnnotations(pivots, todayH, horizon = null) {
       labelColor: isBull ? COLORS.bullLabel : COLORS.bearLabel,
     }));
     phaseBandPrims.push(new PhaseArea({ from, to, fill, mode: 'wave' }));
+    mvrvBandPrims.push(new PhaseArea({ from, to, fill, mode: 'full' }));
   }
 
   return {
@@ -120,6 +125,8 @@ export function buildAnnotations(pivots, todayH, horizon = null) {
     halvingPrims,
     phaseBandPrims,
     phaseHalvingPrims,
+    mvrvBandPrims,
+    mvrvHalvingPrims,
     extendTo,
     meta: { topPos: lastTop.pos, todayPos, predictedEnd },
   };

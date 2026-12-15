@@ -92,6 +92,13 @@ WWI(h) = 1 − (s − 157,500) / 52,500　　s ≥ 157,500（熊市段）</div>
     titlePriceLive: '比特币价格 · 实时（Bitstamp）',
     titlePriceStale: '价格连接中断，显示最近一次成交价',
     noticeHeightDown: '链上高度连接中断，区块高度暂为推算值（≈），恢复后自动更新。',
+    // MVRV Z-Score 参考副图
+    mvrvLabel: 'MVRV Z',
+    mvrvPaneTitle: 'MVRV Z-Score',
+    mvrvSource: '数据：Coin Metrics',
+    mvrvUnder: '低估 Z<0',
+    titleMvrv: 'MVRV Z-Score',
+    noticeMvrvFail: 'MVRV Z-Score 数据加载失败（Coin Metrics），稍后自动重试。',
   },
   en: {
     brand: 'Wolfy Wave Index',
@@ -185,6 +192,13 @@ WWI(h) = 1 − (s − 157,500) / 52,500   s ≥ 157,500  (bear)</div>
     titlePriceLive: 'BTC price: live (Bitstamp)',
     titlePriceStale: 'Price feed down. Showing the last trade.',
     noticeHeightDown: 'Chain height feed down. Block height is an estimate (≈) until it reconnects.',
+    // MVRV Z-Score reference pane
+    mvrvLabel: 'MVRV Z',
+    mvrvPaneTitle: 'MVRV Z-Score',
+    mvrvSource: 'Data: Coin Metrics',
+    mvrvUnder: 'Undervalued Z<0',
+    titleMvrv: 'MVRV Z-Score',
+    noticeMvrvFail: 'Failed to load MVRV Z-Score data (Coin Metrics). Retrying later.',
   },
 };
 

@@ -4,6 +4,7 @@
 //   折线逐步「吃掉」满高色块；首根 K 线之前的过去不着色；
 // mode 'wave'（副图）：从面板顶边向下填充到狼波指数线（未来虚线段
 //   同一函数），线下方不画。
+// mode 'full'（MVRV 参考副图）：区间内满高填充，只作牛熊语境底色。
 // 两个面板上下紧贴，两块填充拼接成视觉上连续的夹心区域；
 // 副图隐藏时其填充随标注一并卸载，主图仍填充到底边（自然退化）。
 // 牛市/熊市类型标签画在填充区域内部（贴底）。
@@ -33,7 +34,7 @@ export class PhaseArea extends Primitive {
     this._from = from;
     this._to = to;
     this._fill = fill;
-    this._mode = mode; // 'price' | 'wave'
+    this._mode = mode; // 'price' | 'wave' | 'full'
     this._label = label;
     this._labelColor = labelColor;
     if (label) {
@@ -69,7 +70,9 @@ export class PhaseArea extends Primitive {
     ctx.rect(cl, 0, Math.min(x2, media.width) - cl, media.height);
     ctx.clip();
     ctx.fillStyle = this._fill;
-    if (this._mode === 'wave') {
+    if (this._mode === 'full') {
+      ctx.fillRect(x1, 0, x2 - x1, media.height);
+    } else if (this._mode === 'wave') {
       // 下缘 = 指数线（未来虚线段是同一纯函数），区间内严格线性，
       // 只需两个端点
       const y1 = this.priceToY(waveIndexAt(from0));

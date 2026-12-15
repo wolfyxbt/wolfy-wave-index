@@ -708,6 +708,23 @@ html:not([lang="en"]) .glyph-en { display: none; }
   margin-left: 12px;
 }
 
+/* MVRV 标题行里的「低估区间」图例色块 */
+.legend .legend-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 5px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+/* 数据来源署名（Coin Metrics 社区数据 CC BY-NC 4.0 要求注明来源）：弱化一档 */
+.legend .legend-src {
+  margin-left: 12px;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
 /* ── 悬停信息卡：跟随十字线，聚合该位置的全部读数 ── */
 .chart-tooltip {
   border-radius: var(--r-l);
