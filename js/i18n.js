@@ -97,7 +97,7 @@ WWI(h) = 1 − (s − 157,500) / 52,500　　s ≥ 157,500（熊市段）</div>
     mvrvPaneTitle: 'MVRV Z-Score',
     mvrvSource: '数据：Coin Metrics',
     mvrvUnder: '低估 Z<0',
-    titleMvrv: 'MVRV',
+    titleMvrv: 'MVRV Z-Score',
     noticeMvrvFail: 'MVRV Z-Score 数据加载失败（Coin Metrics），稍后自动重试。',
   },
   en: {
@@ -197,7 +197,7 @@ WWI(h) = 1 − (s − 157,500) / 52,500   s ≥ 157,500  (bear)</div>
     mvrvPaneTitle: 'MVRV Z-Score',
     mvrvSource: 'Data: Coin Metrics',
     mvrvUnder: 'Undervalued Z<0',
-    titleMvrv: 'MVRV',
+    titleMvrv: 'MVRV Z-Score',
     noticeMvrvFail: 'Failed to load MVRV Z-Score data (Coin Metrics). Retrying later.',
   },
 };
