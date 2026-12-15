@@ -148,7 +148,7 @@ async function init() {
   let halvingOn = (localStorage.getItem(ANNOT_HALVING_KEY) ?? legacyAnnot) !== '0';
   let bandsOn = (localStorage.getItem(ANNOT_BANDS_KEY) ?? legacyAnnot) !== '0';
   let phaseOn = true;      // 狼波指数副图窗格显示中
-  let mvrvOn = localStorage.getItem(MVRV_KEY) !== '0'; // MVRV Z-Score 参考副图（默认显示）
+  let mvrvOn = localStorage.getItem(MVRV_KEY) === '1'; // MVRV Z-Score 参考副图（默认隐藏）
   let mvrvDaily = [];      // Coin Metrics 日频 [{ time, z, mvrv }]（浏览器现场拉取）
   let mvrvByTime = new Map(); // 当前分桶下 桶起始高度 → Z（悬停信息卡查值）
   let mvrvNow = null;      // 最新一日的 Z（十字线移开时回落显示）
@@ -851,7 +851,7 @@ async function init() {
     const v = waveIndexAt(h);
     rows += row(waveTextColor(v), t('waveLabel'), v.toFixed(3));
     const z = mvrvByTime.get(h);
-    if (z !== undefined) rows += row(waveTextColor(mvrvNorm(z)), t('mvrvLabel'), z.toFixed(2));
+    if (mvrvOn && z !== undefined) rows += row(waveTextColor(mvrvNorm(z)), t('mvrvLabel'), z.toFixed(2));
     // 周期阶段：狼波上行段 = 牛市，下行段 = 熊市
     const s = (((h + WAVE_BULL_HALF) % HALVING_INTERVAL) + HALVING_INTERVAL) % HALVING_INTERVAL;
     const isBull = s < 2 * WAVE_BULL_HALF;
@@ -1368,6 +1368,7 @@ async function init() {
   }
 
   // ── MVRV Z-Score：Coin Metrics 社区 API 现场拉取（与行情并行、不阻塞首屏）；
+  //   副图默认隐藏，打开时才拉取（setMvrvVisible），关着不发请求；
   //   每日更新一次，6 小时重拉；失败只弹提示，副图留空，下一轮自动重试 ──
   async function loadMvrv() {
     if (mvrvLoading) return;
@@ -1385,8 +1386,8 @@ async function init() {
       mvrvLoading = false;
     }
   }
-  loadMvrv();
-  setInterval(loadMvrv, 6 * 3600 * 1000);
+  if (mvrvOn) loadMvrv();
+  setInterval(() => { if (mvrvOn) loadMvrv(); }, 6 * 3600 * 1000);
 
   await loadHistory();
 
@@ -1403,7 +1404,7 @@ async function init() {
     } else if (skError && !historyLoading) {
       loadHistory(); // 之前加载失败：回来时自动重试
     }
-    if (!mvrvDaily.length) loadMvrv(); // MVRV 首次拉取失败：回来时立即重试，不等 6 小时
+    if (mvrvOn && !mvrvDaily.length) loadMvrv(); // MVRV 首次拉取失败：回来时立即重试，不等 6 小时
     checkLinks();
   }
   document.addEventListener('visibilitychange', () => {
