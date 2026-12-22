@@ -4,14 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>狼波周期指数 · Wolfy Wave Index</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23EC2626'/%3E%3Cstop offset='.15' stop-color='%23F69C1C'/%3E%3Cstop offset='.3' stop-color='%23D6DF38'/%3E%3Cstop offset='.5' stop-color='%2348BE50'/%3E%3Cstop offset='.75' stop-color='%233EC4E9'/%3E%3Cstop offset='1' stop-color='%23263CDB'/%3E%3C/linearGradient%3E%3Crect width='32' height='32' rx='5' fill='url(%23g)'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' y1='6' x2='0' y2='26'%3E%3Cstop offset='0' stop-color='%23EC2626'/%3E%3Cstop offset='.15' stop-color='%23F69C1C'/%3E%3Cstop offset='.3' stop-color='%23D6DF38'/%3E%3Cstop offset='.5' stop-color='%2348BE50'/%3E%3Cstop offset='.75' stop-color='%233EC4E9'/%3E%3Cstop offset='1' stop-color='%23263CDB'/%3E%3C/linearGradient%3E%3Cpath d='M3 6.5 L6.8 25.5 L16 6.5 L19.8 25.5 L29 6.5' fill='none' stroke='url(%23g)' stroke-width='3.4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
   <!-- 主屏图标：iOS「添加到主屏幕」只认 PNG 的 apple-touch-icon（不支持
        SVG，也不读 data: URI）；Android 走 manifest 里的 PNG 图标 -->
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="manifest" href="site.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Wolfy Wave">
-  <meta name="theme-color" content="#0e1117">
+  <meta name="theme-color" content="#0a0a0a">
+  <!-- Geist Sans / Geist Mono（Vercel，SIL OFL）；加载失败时回落系统字体 -->
+  <link rel="preload" href="vendor/geist/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="vendor/geist/GeistMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-EB66G8KMTF"></script>
@@ -26,11 +29,11 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <!-- 品牌标记：狼波色谱六个主色锚点的垂直渐变（1=牛顶红在上，0=熊底蓝在下），
-           渐变位置 = 1 - 指数值，与右侧色标同一映射 -->
+      <!-- 品牌标记：狼波周期指数的形状（急跌熊市 + 缓升牛市，两轮）连成字母 W；
+           线色按高度取狼波色谱（上 = 牛顶红，下 = 熊底蓝），与副图指数线同一映射 -->
       <svg class="brand-mark" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
         <defs>
-          <linearGradient id="brand-grad" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="brand-grad" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="24">
             <stop offset="0" stop-color="#EC2626"/>
             <stop offset="0.15" stop-color="#F69C1C"/>
             <stop offset="0.30" stop-color="#D6DF38"/>
@@ -39,7 +42,7 @@
             <stop offset="1" stop-color="#263CDB"/>
           </linearGradient>
         </defs>
-        <rect width="32" height="32" rx="5" fill="url(#brand-grad)"/>
+        <path d="M4 8 L7 24 L16 8 L19 24 L28 8" fill="none" stroke="url(#brand-grad)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
       </svg>
       <div class="brand-text">
         <div class="brand-name" id="brand-name">Wolfy Wave Index</div>
@@ -98,6 +101,9 @@
         <a class="icon-btn" href="https://github.com/wolfyxbt/wolfy-wave-index" target="_blank" rel="noopener noreferrer" title="GitHub · wolfy-wave-index">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
         </a>
+        <button class="icon-btn" id="shot-toggle" title="Snapshot">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.4-2h5.8l1.4 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.3"/></svg>
+        </button>
         <button class="icon-btn" id="about-toggle" title="Methodology">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.1a2.7 2.7 0 1 1 3.9 2.8c-.8.35-1.3.9-1.3 1.8v.3"/><path d="M12 17.1v.01"/></svg>
         </button>
@@ -119,7 +125,6 @@
       <div id="now-line" class="now-line" hidden></div>
       <div id="legend" class="legend"><b>BTC/USD</b><b id="legend-price" class="legend-val"></b></div>
       <div id="phase-legend" class="legend phase-legend" hidden></div>
-      <div id="tooltip" class="chart-tooltip" hidden></div>
       <button id="phase-toggle" class="phase-toggle active" title="Show/hide Wave Index pane">
         <svg class="icon-collapse" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         <svg class="icon-expand" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg>
@@ -138,11 +143,14 @@
     <aside class="wave-scale" id="wave-scale" title="Wave Index color scale">
       <div class="ws-label" id="ws-top">Top</div>
       <div class="ws-body">
-        <div class="ws-bar" id="ws-bar">
-          <div class="ws-marker" id="ws-marker" hidden></div>
-        </div>
+        <div class="ws-bar" id="ws-bar"></div>
         <div class="ws-ticks">
           <span>1.00</span><span>0.75</span><span>0.50</span><span>0.25</span><span>0.00</span>
+        </div>
+        <!-- 当前读数：横跨色条的指针 + 数值牌（▲ 牛市上行 / ▼ 熊市下行） -->
+        <div class="ws-marker" id="ws-marker" hidden>
+          <i class="ws-needle"></i>
+          <span class="ws-pill"><b id="ws-value"></b><i id="ws-dir"></i></span>
         </div>
       </div>
       <div class="ws-label" id="ws-bottom">Bottom</div>
@@ -171,6 +179,31 @@
         </button>
       </div>
       <div class="about-body" id="about-body"></div>
+    </div>
+  </div>
+
+  <!-- 分享截图弹窗：预览 + 复制 / 保存 -->
+  <div id="shot-overlay" class="about-overlay" hidden>
+    <div class="about-modal shot-modal" role="dialog" aria-modal="true" aria-labelledby="shot-title">
+      <div class="about-head">
+        <b id="shot-title">Snapshot</b>
+        <button class="icon-btn" id="shot-close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="shot-body">
+        <img id="shot-img" alt="">
+      </div>
+      <div class="shot-actions">
+        <button id="shot-copy" class="shot-btn" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></svg>
+          <span id="shot-copy-text">Copy image</span>
+        </button>
+        <button id="shot-save" class="shot-btn primary" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>
+          <span id="shot-save-text">Save image</span>
+        </button>
+      </div>
     </div>
   </div>
 

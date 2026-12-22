@@ -2,7 +2,7 @@
 
 **[English version below ↓](#wolfy-wave-index-1)**
 
-以**区块高度**为唯一横轴的比特币四年周期图表。主图为 2011 年至今的完整 BTC/USD 行情（狼波着色 / K 线 / 折线三种展示），副图为「狼波周期指数」——一个纯区块制的周期位置指标；牛熊区间着色、减半日竖线与未来推演直接画在图上，价格与链上高度实时更新。
+以**区块高度**为唯一横轴的比特币四年周期图表。主图为 2011 年至今的完整 BTC/USD 行情（狼波 / K 线 / 折线三种展示），副图为「狼波周期指数」——一个纯区块制的周期位置指标；牛熊区间着色、减半日竖线与未来推演直接画在图上，价格与链上高度实时更新。
 
 纯静态站：无框架、无构建、无后端，克隆即可运行，可直接部署 GitHub Pages。
 
@@ -38,7 +38,7 @@ WWI(h) = 1 − (s − 157,500) / 52,500   s ≥ 157,500（熊市段）
 - 上行段 = 模型牛市，下行段 = 模型熊市。读数须结合方向：同一数值每个周期出现两次（升、降各一次）。
 - 数值即周期进度：牛市段中 WWI 为牛市已完成比例，熊市段中 1 − WWI 为熊市已完成比例。
 - 区块高度完全可预测（平均每 10 分钟一块），指数的未来路径可以精确推演——图中虚线段即未来推演。
-- 全站将指数值映射到蓝（0）→ 红（1）色谱：狼波着色模式、副图指数线与右侧色标同一映射。
+- 全站将指数值映射到蓝（0）→ 红（1）色谱：狼波着色模式、副图指数线与右侧色标同一映射。右侧色标两端为「牛顶 / 熊底」，指针旁的数值牌标出当前指数，▲ 表示牛市上行、▼ 表示熊市下行。
 
 ### 特性与局限
 
@@ -49,11 +49,15 @@ WWI(h) = 1 − (s − 157,500) / 52,500   s ≥ 157,500（熊市段）
 ## 页面功能
 
 - **区块高度主横轴**：减半线严格等距（210,000 块一格），底部刻度轴同时显示高度与 `≈` 日期，十字线有「高度 ≈ 日期」浮标；
-- **三种展示模式**：狼波着色（折线逐点上色，颜色 = 该处指数值）/ K 线 / 折线；日（144 块）/ 周（1,008 块）/ 月（4,368 块）分桶；对数 / 线性坐标；
-- **牛熊夹心着色**：上缘贴价格线、下缘贴副图指数线；未来推演区没有价格上缘、满高显示，实时推进的价格线会逐步「吃掉」它；减半日与牛熊市标注各有独立显隐开关；
+- **三种展示模式**：狼波（折线逐点上色，颜色 = 该处指数值）/ K 线 / 折线；日（144 块）/ 周（1,008 块）/ 月（4,368 块）分桶；对数 / 线性坐标；
+- **牛熊夹心着色**：上缘贴价格线、下缘贴副图指数线；未来推演区没有价格上缘、满高显示，实时推进的价格线会逐步「吃掉」它；主图底边有一条分段色带标出每段牛市 / 熊市（滚动时文字贴住屏幕左缘）；向右拖动时牛熊区间、减半线与指数推演随之无限延伸；减半日与牛熊市标注各有独立显隐开关；
 - **实时数据**：价格走 Bitstamp WebSocket（逐笔成交 + 盘口中间价，秒级跳动）；链上高度走 mempool.space WebSocket 推送（出块即刻刷新），断线期间 60 秒 HTTP 轮询兜底；日线尾部 5 分钟增量合并；切回前台或网络恢复时立即补拉。顶栏指示灯反映链路真实状态：链路中断即熄灭、区块高度读数加 `≈` 标明为推算值，恢复即点亮；
-- **悬停信息卡**：聚合该位置的区块高度、≈ 日期、价格、涨跌幅、指数值与周期阶段；
-- **往期同位提示**：悬停时，之前每一轮周期的同一位置（高度 − n × 210,000）同步亮起——贯穿两个面板的竖直点线、价格线与指数线上的圆环、该处价格标签、底轴上的「高度 ≈ 日期」牌；悬停信息卡同时列出各轮的日期与价格。悬停在未来推演区同样有效；
+- **靠近才吸附**：光标离价格线（或副图指数线）20 像素以内才吸附到对应 K 线并触发标签、往期同位与顶栏读数；放在空白处与未悬停相同；
+- **悬停读数**：光标所在点挂一枚「价格 / 日期」标签（与往期同位点同款）；K 线模式下左上角 BTC/USD 读数展开为开/高/低/收；
+- **顶栏跟随十字线**：悬停时顶栏的 BTC 价格（含相对上一根 K 线的涨跌）、区块高度、狼波指数与右侧色标指针都切换为所指 K 线的值，实时指示灯随之隐去；移开即回落为实时值；
+- **往期同位提示**：悬停时，之前每一轮周期的同一位置（高度 − n × 210,000）同步亮起——贯穿两个面板的竖直点线、价格线与指数线上的实心点、每个点旁的「价格 / 日期」标签，以及一条把各轮同位点与光标点串起来的虚线（对数坐标下斜率即逐轮涨幅）。悬停在未来推演区同样有效；
+- **分享截图**：顶栏相机按钮按当前所见（缩放、主题、语言、图表类型）生成一张 2 倍清晰度的 PNG：页眉是站名、UTC 时间与价格 / 区块高度 / 狼波指数三项读数，中间是图表与色标、区块轴，页脚是网址与署名；预览弹窗内可一键复制到剪贴板或保存为文件；
+- **设计规范**：配色、字体、圆角与控件形态取自 Vercel 的 [Geist 设计系统](https://vercel.com/geist)——界面黑白灰，彩色只留给数据；字体为 Geist Sans / Geist Mono（SIL OFL，字体文件随站点托管于 `vendor/geist/`，不依赖第三方），深浅两套主题一一对应；
 - **其他**：加载期间显示骨架屏（图表区占位 + 顶栏占位条；区块高度与指数先于行情亮起）、首屏自动适配全部历史、个性化设置（主题 / 语言 / 坐标 / 类型 / 粒度 / 标注）持久化、中英文与深浅主题一键切换、内置指标说明弹窗（顶栏「?」）。
 
 ## 数据与精度
@@ -127,7 +131,7 @@ The index climbs 0 → 1 at a constant +1/157,500 per block in the bull phase an
 - Rising segment = model bull market, falling segment = model bear market. Read the value together with its direction: every value occurs twice per cycle (once rising, once falling).
 - The value is cycle progress: in the bull phase WWI is the fraction of the bull completed; in the bear phase 1 − WWI is the fraction of the bear completed.
 - Block height is fully predictable (≈ one block per 10 minutes), so the index's future path can be projected exactly — the dashed segment on the chart.
-- Site-wide, values map onto a blue (0) → red (1) spectrum: Wave Color mode, the sub-pane line and the right-hand color scale share this mapping.
+- Site-wide, values map onto a blue (0) → red (1) spectrum: Wave Color mode, the sub-pane line and the right-hand color scale share this mapping. The color scale's ends read "Bull top / Bear bottom"; the tag beside its pointer shows the current index, with ▲ for the rising bull leg and ▼ for the falling bear leg.
 
 ### Properties & Limitations
 
@@ -139,10 +143,14 @@ The index climbs 0 → 1 at a constant +1/157,500 per block in the bull phase an
 
 - **Block-height x-axis**: halving lines strictly equidistant (one per 210,000 blocks); the bottom axis shows height plus `≈` dates, with a "height ≈ date" crosshair badge;
 - **Three chart styles** (Wave Color paints the price line point-by-point with the index spectrum / candles / line), D (144-block) / W (1,008) / M (4,368) bucketing, log / linear scale;
-- **Bull/bear sandwich shading**: top edge hugs the price line, bottom edge hugs the index line; the future has no price edge and renders full-height — the advancing live price "eats" into it; halving and bull/bear marks have independent toggles;
+- **Bull/bear sandwich shading**: top edge hugs the price line, bottom edge hugs the index line; the future has no price edge and renders full-height — the advancing live price "eats" into it; a segmented ribbon along the bottom of the price pane names each bull / bear phase (its text sticks to the left edge while scrolling); dragging right extends the bull/bear phases, halving lines and the projected index indefinitely; halving and bull/bear marks have independent toggles;
 - **Real-time**: Bitstamp WebSocket price (per-trade + order-book mid); chain height pushed by the mempool.space WebSocket (refreshes the moment a block is found), with 60 s HTTP polling only while the socket is down; 5 min candle merges; an immediate refetch when the tab returns to the foreground or the network comes back. The top-bar dots reflect the actual feed state: a dot goes dark when its feed is down and the block-height readout gains a `≈` to mark it as an estimate, both recovering as soon as the feed is back;
-- **Hover card** aggregating block height, ≈ date, price, change, index value and phase;
-- **Prior-cycle echoes**: while hovering, the same point in every earlier cycle (height − n × 210,000) lights up — a dotted vertical line across both panes, rings on the price and index lines, a price tag, and a "height ≈ date" badge on the bottom axis; the hover card also lists each cycle's date and price. Works over the projected future too;
+- **Snap only when near**: the crosshair snaps to a candle (triggering tags, echoes and the top-bar readout) only within 20 px of the price line or the index line; empty space behaves like no hover;
+- **Hover readout**: the cursor point gets a "price / date" tag (same as the prior-cycle echoes); in candle mode the top-left BTC/USD readout expands to open/high/low/close;
+- **Top bar follows the crosshair**: while hovering, the top-bar BTC price (with change vs. the previous candle), block height, Wave Index and the color-scale pointer all show the hovered candle's values and the live dots hide; moving away restores the live values;
+- **Prior-cycle echoes**: while hovering, the same point in every earlier cycle (height − n × 210,000) lights up — a dotted vertical line across both panes, dots on the price and index lines, a "price / date" tag beside each dot, and a dashed line linking every echo to the cursor point (on a log scale its slope is the cycle-over-cycle gain). Works over the projected future too;
+- **Snapshot**: the camera button in the top bar renders what you currently see (zoom, theme, language, chart style) into a 2× PNG — a header with the site name, UTC time and the price / block height / Wave Index readouts, the chart with its color scale and block axis, and a footer with the URL and handle; the preview dialog copies it to the clipboard or saves it as a file;
+- **Design tokens**: colors, type, radii and control shapes follow Vercel's [Geist design system](https://vercel.com/geist) — a monochrome interface where color is reserved for data; fonts are Geist Sans / Geist Mono (SIL OFL, self-hosted under `vendor/geist/`, no third-party requests), in both dark and light schemes;
 - Skeleton screen while loading (chart placeholder + top-bar placeholder bars; block height and the index light up before the price history arrives), full-history auto-fit on first load, persisted preferences (theme / language / scale / style / bucket / marks), Chinese & English UI, dark & light themes, built-in methodology dialog (the "?" button).
 
 ## Data & Accuracy

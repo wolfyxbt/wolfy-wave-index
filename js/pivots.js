@@ -75,7 +75,7 @@ export function buildAnnotations(pivots, todayH, horizon = null) {
   //（高度是协议常量，全部实线）。主图与狼波指数副图各挂一条，
   // 视觉上贯穿两个面板；先于夹心填充挂载 = 画在最底层，任何内容
   // 都不被它遮挡；沿线竖排标签
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; ; i++) {
     const hgt = (i + 1) * HALVING_INTERVAL;
     if (hgt > extendTo) break;
     halvingPrims.push(new VertLine({
@@ -94,7 +94,9 @@ export function buildAnnotations(pivots, todayH, horizon = null) {
   // 未来推演）主图满高填充，价格实时右进逐步「吃掉」色块
   //（负高度不存在，区间起点钳制在 0）；牛市/熊市标签画在填充区内部
   const bandAnchors = [];
-  for (let k = 0; k <= 12; k++) {
+  // 视界随用户向右拖动不断后移（见 main.js），区间按视界铺到底，没有尽头
+  const kMax = Math.ceil(extendTo / HALVING_INTERVAL) + 1;
+  for (let k = 0; k <= kMax; k++) {
     bandAnchors.push({ h: k * HALVING_INTERVAL - WAVE_BULL_HALF, bull: true });
     bandAnchors.push({ h: k * HALVING_INTERVAL + WAVE_BULL_HALF, bull: false });
   }

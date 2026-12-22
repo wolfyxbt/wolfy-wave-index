@@ -54,25 +54,34 @@ export function logicalToX(chart, logical) {
   return x0 + frac * (x1 - x0);
 }
 
+const TAG_LINE_H = 19;
+
+// 胶囊尺寸（供调用方在绘制前做避让布局）
+export function measureTag(ctx, text) {
+  const lines = Array.isArray(text) ? text : [text];
+  ctx.font = `600 14px ${FONT}`;
+  const w = Math.ceil(Math.max(...lines.map((s) => ctx.measureText(s).width))) + 20;
+  const h = lines.length * TAG_LINE_H + 6; // 单行 25
+  return { w, h };
+}
+
 // 统一的标签胶囊：全站所有浮动文字（牛市/熊市、减半、时长）共用一种
 // 视觉语言——主题底色 + 细彩边 + 单色文字。text 可传字符串数组画多行
 //（如减半标签的「第 n 次减半 / 日期」两行）。anchor: 'tl' 左上 /
 // 'tc' 顶部居中 / 'center' 完全居中（相对传入的 x,y）
 export function drawTag(ctx, x, y, text, { bg, color, anchor = 'tl', maxX }) {
   const lines = Array.isArray(text) ? text : [text];
-  ctx.font = `600 11px ${FONT}`;
-  const w = Math.ceil(Math.max(...lines.map((s) => ctx.measureText(s).width))) + 16;
-  const lineH = 15;
-  const h = lines.length * lineH + 5; // 单行 20，与旧版一致
+  const { w, h } = measureTag(ctx, lines);
+  const lineH = TAG_LINE_H;
   let bx = x;
   let by = y;
   if (anchor === 'tc') { bx = x - w / 2; }
   else if (anchor === 'center') { bx = x - w / 2; by = y - h / 2; }
   // 传入视口宽度时把胶囊钳制在可视范围内（贴边的减半线标签不被裁掉）
-  if (maxX !== undefined) bx = Math.max(4, Math.min(maxX - w - 4, bx));
+  if (maxX !== undefined) bx = Math.max(5, Math.min(maxX - w - 5, bx));
   ctx.beginPath();
   // 与页面控件同体系的微圆角；旧浏览器无 roundRect 时退化为直角
-  if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 4);
+  if (ctx.roundRect) ctx.roundRect(bx, by, w, h, 5);
   else ctx.rect(bx, by, w, h);
   ctx.fillStyle = bg;
   ctx.fill();
@@ -86,7 +95,7 @@ export function drawTag(ctx, x, y, text, { bg, color, anchor = 'tl', maxX }) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   lines.forEach((s, i) => {
-    ctx.fillText(s, bx + w / 2, by + 2.5 + lineH * (i + 0.5) + 0.5);
+    ctx.fillText(s, bx + w / 2, by + 3 + lineH * (i + 0.5) + 0.5);
   });
 }
 
@@ -154,7 +163,16 @@ export class Primitive {
     return logicalToX(this._chart, timeToLogical(t));
   }
 
+  // 宿主系列在可见范围内没有数据点时 priceToCoordinate 返回 null（如远期
+  // 视图里只有指数虚线、没有实线）：改用同一面板里其他系列换算，坐标轴相同
   priceToY(p) {
-    return this._series.priceToCoordinate(p);
+    const y = this._series.priceToCoordinate(p);
+    if (y !== null) return y;
+    for (const s of this._series.getPane?.().getSeries?.() ?? []) {
+      if (s === this._series) continue;
+      const y2 = s.priceToCoordinate(p);
+      if (y2 !== null) return y2;
+    }
+    return null;
   }
 }

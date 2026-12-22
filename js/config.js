@@ -38,9 +38,9 @@ export const WAVE_BULL_HALF = 78750;
 // 横轴向预测终点之后延伸的块数（右侧留白，约 45 天）
 export const EXTEND_MARGIN_BLOCKS = 6480;
 
-// 数据终端设计语言：不带 webfont，界面文字用系统无衬线、数字一律系统等宽
-export const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif';
-export const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
+// Geist 设计语言：界面文字 Geist Sans、数字一律 Geist Mono，中文回落系统字体
+export const FONT = '"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif';
+export const FONT_MONO = '"Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace';
 
 // 狼波色谱（参照 RSI 彩虹渐变）：0 = 蓝（熊底）→ 1 = 红（牛顶）。
 // 折线逐点着色、右侧色标、读数文字与牛熊夹心填充共用同一映射
@@ -68,83 +68,80 @@ export function waveColor(v) {
 }
 
 // 主题配色。K 线为绿涨红跌（国际惯例）；想改红涨绿跌，交换各主题的 up/down。
+// 中性色与涨跌取自 Vercel Geist 色板（https://vercel.com/geist/colors），与 style.css 的令牌同值。
+// Geist 界面本身是黑白灰：价格折线用主文字色，彩色只留给数据语义
 export const THEMES = {
   dark: {
-    chartBg: '#0e1117',
-    chartText: '#8b93a1',
-    scaleBorder: '#323c4d',
+    chartBg: '#0a0a0a',                    // background-100
+    chartText: '#a1a1a1',                  // gray-900
+    scaleBorder: 'rgba(255, 255, 255, 0.141)', // gray-alpha-400
     // 面板分隔条 hover 高亮：可拖拽调高的唯一视觉暗示
-    paneSepHover: 'rgba(46, 107, 255, 0.28)',
+    paneSepHover: 'rgba(255, 255, 255, 0.18)',
     // up/down 须与 style.css 的 --up/--down 保持同值（同一语义一种颜色）
-    up: '#089981',
-    down: '#f23645',
+    up: '#00ca50',                         // green-900
+    down: '#ff565f',                       // red-900
     // 折线模式的中性线色（绿色留给「涨」语义）
-    line: '#2e6bff',
+    line: '#ededed',                       // gray-1000
 
-    // 牛=翡翠绿、熊=玫瑰红：都带较高蓝分量，叠在深藏青底上混出干净的
-    // 冷青绿/酒红，避免旧配色的沼泽绿与酱褐色。
-    // 整体刻意压低存在感：色带是背景语境，视觉重心留给 K 线
-    bullLabel: '#34d399',
-    bearLabel: '#fb7185',
+    bullLabel: '#00ca50',                  // green-900
+    bearLabel: '#ff565f',                  // red-900
 
     // 牛熊夹心填充：取狼波色谱主色锚点——牛 = 色谱中点绿 #48BE50，
     // 熊 = 牛顶红 #EC2626，与折线着色/色标同一色系
-    bandFillBull: 'rgba(72, 190, 80, 0.20)',
-    bandFillBear: 'rgba(236, 38, 38, 0.18)',
+    bandFillBull: 'rgba(72, 190, 80, 0.16)',
+    bandFillBear: 'rgba(236, 38, 38, 0.15)',
 
-    halving: 'rgba(46, 107, 255, 0.55)',
-    halvingLabel: '#7da3ff',
+    halving: 'rgba(71, 168, 255, 0.55)',   // blue-900
+    halvingLabel: '#47a8ff',
 
-    today: 'rgba(139, 147, 161, 0.65)', // 当前区块引导线
+    today: 'rgba(161, 161, 161, 0.65)',    // 当前区块引导线（gray-900）
 
-    // 十字线：中性灰线 + 面板色数值牌（默认蓝灰与全站配色不搭）
-    crosshairLine: 'rgba(139, 147, 161, 0.45)',
-    crosshairLabelBg: '#2a3448',
+    // 十字线：中性灰线 + gray-400 数值牌
+    crosshairLine: 'rgba(161, 161, 161, 0.45)',
+    crosshairLabelBg: '#2e2e2e',
 
-    phase: '#eab04d', // 狼波周期指数折线（0=熊底 → 1=牛顶）
+    phase: '#ffae00', // 狼波周期指数折线（amber-700）
 
-    tagBg: 'rgba(14, 17, 23, 0.72)', // 标签胶囊统一底色（半透明减轻遮挡感）
-    echoLabel: '#e4e8f0', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）
+    tagBg: 'rgba(10, 10, 10, 0.85)', // 标签胶囊统一底色（background-100，半透明减轻遮挡感）
+    echoLabel: '#ededed', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）
 
-    watermark: 'rgba(228, 232, 240, 0.05)',
+    watermark: 'rgba(255, 255, 255, 0.07)',
   },
   light: {
-    chartBg: '#ffffff',
-    chartText: '#767d8a',
-    scaleBorder: '#c6cedb',
+    chartBg: '#ffffff',                    // background-100
+    chartText: '#4d4d4d',                  // gray-900
+    scaleBorder: 'rgba(0, 0, 0, 0.078)',   // gray-alpha-400
     // 面板分隔条 hover 高亮：可拖拽调高的唯一视觉暗示
-    paneSepHover: 'rgba(41, 98, 255, 0.22)',
+    paneSepHover: 'rgba(0, 0, 0, 0.14)',
     // up/down 须与 style.css 的 --up/--down 保持同值（同一语义一种颜色）
-    up: '#089981',
-    down: '#e02a3a',
+    up: '#107d32',                         // green-900
+    down: '#d8001b',                       // red-900
     // 折线模式的中性线色（绿色留给「涨」语义）
-    line: '#2962ff',
+    line: '#171717',                       // gray-1000
 
-    // 与深色主题同一色相：白底上呈清爽的薄荷绿/玫瑰粉。
-    // 同样压低存在感，视觉重心留给 K 线
-    bullLabel: '#059669',
-    bearLabel: '#e11d48',
+    bullLabel: '#107d32',                  // green-900
+    bearLabel: '#d8001b',                  // red-900
 
     // 牛熊夹心填充：取狼波色谱主色锚点——牛 = 色谱中点绿 #48BE50，
     // 熊 = 牛顶红 #EC2626，与折线着色/色标同一色系
-    bandFillBull: 'rgba(72, 190, 80, 0.14)',
-    bandFillBear: 'rgba(236, 38, 38, 0.11)',
+    bandFillBull: 'rgba(72, 190, 80, 0.13)',
+    bandFillBear: 'rgba(236, 38, 38, 0.10)',
 
-    halving: 'rgba(41, 98, 255, 0.50)',
-    halvingLabel: '#2962ff',
+    halving: 'rgba(0, 107, 255, 0.45)',    // blue-700
+    halvingLabel: '#006bff',
 
-    today: 'rgba(118, 125, 138, 0.70)', // 当前区块引导线
+    today: 'rgba(77, 77, 77, 0.65)',       // 当前区块引导线（gray-900）
 
     // 十字线：中性灰线 + 深灰数值牌（十字线标签文字为白色，浅色主题也需深底）
-    crosshairLine: 'rgba(118, 125, 138, 0.50)',
-    crosshairLabelBg: '#5b6472',
+    crosshairLine: 'rgba(77, 77, 77, 0.45)',
+    crosshairLabelBg: '#171717',
 
-    phase: '#c88a2d', // 狼波周期指数折线（0=熊底 → 1=牛顶）
+    phase: '#aa4d00', // 狼波周期指数折线（amber-900）
 
-    tagBg: 'rgba(255, 255, 255, 0.75)', // 标签胶囊统一底色（半透明减轻遮挡感）
-    echoLabel: '#111827', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）
+    tagBg: 'rgba(255, 255, 255, 0.85)', // 标签胶囊统一底色（半透明减轻遮挡感）
+    echoLabel: '#171717', // 往期同位价格标签文字（中性主文字色，须与 --text 同值）
 
-    watermark: 'rgba(22, 26, 34, 0.05)',
+    watermark: 'rgba(0, 0, 0, 0.07)',
   },
 };
 

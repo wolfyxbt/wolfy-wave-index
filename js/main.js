@@ -13,6 +13,7 @@ import {
 } from './blocks.js';
 import { computePivots, buildAnnotations } from './pivots.js';
 import { t, setLang, I18N } from './i18n.js';
+import { renderSnapshot, snapshotFilename } from './snapshot.js';
 import { setSeriesData, timeToLogical, logicalToX } from './primitives/base.js';
 import { CycleEcho } from './primitives/cycle-echo.js';
 
@@ -31,7 +32,12 @@ const fmtYM = (t) => {
 };
 const fmtPrice = (p) => (p >= 100 ? Math.round(p).toLocaleString('en-US') : p.toFixed(2));
 const fmtInt = (n) => Math.round(n).toLocaleString('en-US');
+// 周期阶段：狼波上行段（减半 ± 78,750 块）= 牛市，下行段 = 熊市
+const isBullAt = (h) =>
+  ((((h + WAVE_BULL_HALF) % HALVING_INTERVAL) + HALVING_INTERVAL) % HALVING_INTERVAL) < 2 * WAVE_BULL_HALF;
 const fmtPct = (v) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(2)}%`;
+// 顶栏价格显示到美分：取整到美元会把逐笔成交的跳动全部抹平
+const fmtUsd = (p) => `$${p.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const THEME_KEY = 'wolfy-theme';
 const LANG_KEY = 'wolfy-lang';
@@ -112,7 +118,6 @@ async function init() {
   const echoMain = new CycleEcho({ mode: 'price' });
   const echoPhase = new CycleEcho({ mode: 'wave' });
   let echoTime = null;     // 十字线所在 K 线桶的起始高度（未悬停为 null）
-  let echoMarks = [];      // 当前回声标记（近 → 远），悬停卡与底轴牌共用
   // 当前开关状态下应挂载的集合；减半线在前 = 先挂 = 画在最底层
   const currentMainPrims = () => [
     ...(halvingOn ? built.halvings : []),
@@ -166,6 +171,7 @@ async function init() {
   let priceReconnectTimer = null;
   let watermark = null;
   let waveNow = null;      // 当前（今日）狼波指数值，十字线移开时回落显示
+  let horizonH = 0;       // 未来视界高度（只增不减：向右拖动时继续后移）
 
   const LWC = window.LightweightCharts;
   const { chart, series, lineSeries, waveLine, phaseSolid, phaseDashed } = createChartAndSeries($('chart'));
@@ -199,7 +205,19 @@ async function init() {
   // ── 底部区块刻度轴（主行：高度；副行：对应≈日期） ──
   const blockAxis = $('block-axis');
   const bxCursor = $('bx-cursor');
-  const TICK_STEPS = [1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
+  // 刻度步长按 1-2-5 序列无限加大（1,000 → 2,000 → 5,000 → 10,000 …）：
+  // 缩得再小也能找到足够宽的步长，标签不会挤在一起
+  const tickStep = (minBlocks) => {
+    for (let mag = 1000; ; mag *= 10) {
+      for (const m of [1, 2, 5]) if (m * mag >= minBlocks) return m * mag;
+    }
+  };
+  // 标签实际宽度（等宽字体，随位数变长）：用于决定刻度最小间距与避让
+  const axisMeasure = document.createElement('canvas').getContext('2d');
+  function axisLabelWidth(text) {
+    axisMeasure.font = `500 14px ${FONT_MONO}`;
+    return axisMeasure.measureText(text).width;
+  }
 
   // 逻辑坐标 → 高度（bars 反查 + 桶内插值），用于计算可见高度范围
   function heightAtLogical(l) {
@@ -219,7 +237,9 @@ async function init() {
     const hTo = heightAtLogical(range.to);
     if (hFrom === null || hTo === null || hTo <= hFrom) return null;
     const pxPerBlock = width / (hTo - hFrom);
-    const step = TICK_STEPS.find((s) => s * pxPerBlock >= 96) ?? TICK_STEPS.at(-1);
+    // 最小间距 = 最宽标签（高度或「≈ 日期」行）+ 留白
+    const minGap = Math.max(axisLabelWidth(fmtInt(hTo)), axisLabelWidth('≈ 0000/00/00')) + 28;
+    const step = tickStep(minGap / pxPerBlock);
     const ticks = [];
     // 负高度不存在：刻度从区块 0 起
     for (let h = Math.max(0, Math.ceil(hFrom / step) * step); h <= hTo; h += step) ticks.push(h);
@@ -233,9 +253,18 @@ async function init() {
     const fmtTickDate = res.step >= 20000 ? fmtYM : fmtYMD; // 粗刻度只标到月
     const pl = paneLeft();
     for (const el of [...blockAxis.querySelectorAll('.bx-label, .bx-date, .bx-tick')]) el.remove();
+    // 先放当前高度牌，再让开它与左端轴名：与之重叠的刻度只留短刻线、不写字
+    updateNowGuide();
+    const nameRight = $('bx-name').offsetWidth;
+    const nowBox = bxNow.hidden ? null : {
+      l: bxNow.offsetLeft - bxNow.offsetWidth / 2, r: bxNow.offsetLeft + bxNow.offsetWidth / 2,
+    };
     for (const h of res.ticks) {
       const x = logicalToX(chart, timeToLogical(h));
       if (x === null || x < 0 || x > width) continue;
+      const half = Math.max(axisLabelWidth(fmtInt(h)), axisLabelWidth(`≈ ${fmtTickDate(timeAtHeight(h))}`)) / 2 + 6;
+      const cx = pl + x;
+      const blocked = cx - half < nameRight || (nowBox && cx + half > nowBox.l && cx - half < nowBox.r);
       const tick = document.createElement('i');
       tick.className = 'bx-tick';
       tick.style.left = `${pl + x}px`;
@@ -247,9 +276,9 @@ async function init() {
       date.className = 'bx-date';
       date.textContent = `≈ ${fmtTickDate(timeAtHeight(h))}`;
       date.style.left = `${pl + x}px`;
-      blockAxis.append(tick, label, date);
+      if (blocked) blockAxis.append(tick);
+      else blockAxis.append(tick, label, date);
     }
-    updateNowGuide();
   }
 
   // 当前区块引导线 + 底轴高度数值牌（与 y 轴价格引导线对称，常驻显示）
@@ -319,73 +348,50 @@ async function init() {
         price,
         wave,
         color: waveColor(wave),
-        label: price !== null ? fmtPrice(price) : null,
+        label: price !== null ? [fmtPrice(price), fmtYMD(timeAtHeight(b.time))] : null,
       });
     }
     return marks;
   }
 
-  // 底轴上的回声日期牌（与十字线浮标同位置语义，弱化样式）。相邻回声恒隔
-  // 一个周期：放得下就用「高度 ≈ 日期」完整格式，缩小到放不下时只标日期，
-  // 再挤就整组不显示（悬停卡里仍有完整列表）；被当前区块牌压住的那枚不显示。
-  // 须在 updateAxisCursor 之后调用：避让判断要读十字线浮标的实际宽度
-  const echoPills = [];
-  function updateAxisEchoes() {
-    while (echoPills.length < echoMarks.length) {
-      const el = document.createElement('div');
-      el.className = 'bx-echo';
-      blockAxis.insertBefore(el, bxNow); // 叠放次序在当前区块牌与十字线浮标之下
-      echoPills.push(el);
-    }
-    echoPills.forEach((el) => { el.hidden = true; });
-    if (!echoMarks.length) return;
-    const width = paneWidth();
-    const pl = paneLeft();
-    const cx = logicalToX(chart, timeToLogical(echoTime));
-    const xs = echoMarks.map((m) => logicalToX(chart, timeToLogical(m.time)));
-    if (cx === null || xs[0] === null) return;
-    const gap = cx - xs[0]; // 一个周期的屏幕宽度
-    const formats = [
-      (m) => `${fmtInt(m.time)} ≈ ${fmtYMD(timeAtHeight(m.time))}`,
-      (m) => `≈ ${fmtYMD(timeAtHeight(m.time))}`,
-    ];
-    const probe = echoPills[0];
-    const cursorW = bxCursor.offsetWidth; // 最近一枚还要避开十字线浮标
-    const fmt = formats.find((f) => {
-      probe.textContent = f(echoMarks[0]);
-      probe.hidden = false;
-      const w = probe.offsetWidth;
-      probe.hidden = true;
-      return Math.max(w, (w + cursorW) / 2) + 8 <= gap;
-    });
-    if (!fmt) return;
-    const nowX = bxNow.hidden ? null : logicalToX(chart, timeToLogical(meta?.todayPos));
-    const nowW = bxNow.offsetWidth;
-    echoMarks.forEach((m, i) => {
-      const x = xs[i];
-      if (x === null || x < 0 || x > width) return;
-      const el = echoPills[i];
-      el.textContent = fmt(m);
-      el.hidden = false;
-      const w = el.offsetWidth;
-      if (nowX !== null && Math.abs(x - nowX) < (w + nowW) / 2 + 4) {
-        el.hidden = true;
-        return;
-      }
-      // 贴近左右边缘时钳制在可视范围内，不被拦腰裁掉
-      el.style.left = `${pl + Math.max(w / 2, Math.min(width - w / 2, x))}px`;
-    });
-  }
-
   // 按当前悬停位置刷新回声（十字线移动、以及 bars 重建后都要重算）
+  // 光标所在桶的收盘价作为主图连线终点（无行情的未来区为 null）
   function applyEcho() {
-    echoMarks = computeEchoMarks(echoTime);
-    echoMain.setMarks(echoMarks);
-    echoPhase.setMarks(echoMarks);
-    updateAxisEchoes();
+    const marks = computeEchoMarks(echoTime);
+    let origin = null;
+    if (echoTime !== null) {
+      if (!idxCache) idxCache = new Map(bars.map((x, i) => [x.time, i]));
+      const b = bars[idxCache.get(echoTime)];
+      if (b?.open !== undefined) {
+        origin = {
+          time: b.time,
+          price: b.close,
+          color: waveColor(waveIndexAt(b.time)),
+          label: [fmtPrice(b.close), fmtYMD(timeAtHeight(b.time))],
+        };
+      }
+    }
+    echoMain.setMarks(marks, origin);
+    echoPhase.setMarks(marks);
   }
 
   chart.timeScale().subscribeVisibleLogicalRangeChange(renderBlockAxis);
+
+  // ── 未来无限延伸：可见范围逼近数据右端时，把视界再往后推 4 个减半周期
+  //（追加的都是 whitespace 占位，已有 K 线的逻辑坐标不变，视图不跳）。
+  // 牛熊区间、减半线与指数虚线都按视界生成，于是拖到哪里铺到哪里 ──
+  let extendQueued = false;
+  chart.timeScale().subscribeVisibleLogicalRangeChange((r) => {
+    if (!r || !bars.length || extendQueued) return;
+    const span = r.to - r.from;
+    if (r.to < bars.length - 1 - span) return; // 右侧还剩一屏以上：不必延伸
+    extendQueued = true;
+    requestAnimationFrame(() => {
+      extendQueued = false;
+      horizonH += 4 * HALVING_INTERVAL;
+      render(null);
+    });
+  });
   window.addEventListener('resize', renderBlockAxis);
 
   // ── 狼波指数副图窗格的显隐 ──
@@ -396,22 +402,22 @@ async function init() {
   const phaseLegend = $('phase-legend');
   function positionPhaseToggle() {
     const hostH = $('chart').clientHeight;
-    phaseBtn.style.right = '8px'; // 价格轴在左侧，右缘无轴
-    let top = hostH - 28; // 收起态：贴图表右下角
+    phaseBtn.style.right = '10px'; // 价格轴在左侧，右缘无轴
+    let top = hostH - 35; // 收起态：贴图表右下角
     if (phaseOn) {
       try {
         const p0 = chart.paneSize(0).height;
         const p1 = chart.paneSize(1).height;
-        top = p0 + Math.max(0, hostH - p0 - p1) + 5; // 面板顶 + 分隔条
+        top = p0 + Math.max(0, hostH - p0 - p1) + 6; // 面板顶 + 分隔条
       } catch { /* 布局未就绪 */ }
     }
     phaseBtn.style.top = `${top}px`;
-    // 读数行贴面板左缘（左侧价格轴之右），与面板顶保持 10px（top 已含 +5）
-    const inset = paneLeft() + 14;
+    // 读数行贴面板左缘（左侧价格轴之右），与面板顶保持 12px（top 已含 +6）
+    const inset = paneLeft() + 18;
     $('legend').style.left = `${inset}px`;
     phaseLegend.style.left = `${inset}px`;
     phaseLegend.hidden = !phaseOn;
-    if (phaseOn) phaseLegend.style.top = `${top + 5}px`;
+    if (phaseOn) phaseLegend.style.top = `${top + 6}px`;
     updateNowGuide(); // 面板高度变化（拖分隔条/显隐副图）时同步重定位标记点
   }
   // 面板高度变化（拖分隔条/窗口缩放/显隐切换）都会引起画布尺寸变化
@@ -460,52 +466,83 @@ async function init() {
 
   phaseBtn.addEventListener('click', () => setPhaseVisible(!phaseOn));
 
+  // 背景水印：主图正中一行大字距细字品牌名 + 一行更小的作者名，极低不透明度。
+  // 用 pane primitive 自绘（内置文字水印不支持字距）；逐字绘制实现字距，
+  // 不依赖 ctx.letterSpacing 的浏览器支持。垂直居中避开底部牛熊色带；
+  // 面板变窄时整体等比缩小，标题最多占面板宽度的 60%
+  const WM_LINES = [
+    { text: 'WOLFY WAVE INDEX', size: 38, weight: 600, track: 0.42 },
+    { text: '@WOLFYXBT', size: 15, weight: 500, track: 0.5 },
+  ];
+  const WM_GAP = 15;
+
+  function drawSpaced(ctx, text, cx, y, track) {
+    const chars = [...text];
+    const ws = chars.map((ch) => ctx.measureText(ch).width);
+    const total = ws.reduce((a, b) => a + b, 0) + track * (chars.length - 1);
+    let x = cx - total / 2;
+    chars.forEach((ch, i) => { ctx.fillText(ch, x, y); x += ws[i] + track; });
+  }
+
+  function spacedWidth(ctx, text, track) {
+    const chars = [...text];
+    return chars.reduce((a, ch) => a + ctx.measureText(ch).width, 0) + track * (chars.length - 1);
+  }
+
   function makeWatermark() {
     try {
       watermark?.detach();
-      const [big, small] = t('watermark');
-      // 标题行大号无衬线（界面文字），作者行等宽字体
-      //（@handle 是标识符，走数据字体）；两行同一透明度。
-      // 作者行字号按实测文本宽度缩放，与标题行渲染宽度对齐
-      let authorSize = 17;
-      if (small) {
-        const mctx = document.createElement('canvas').getContext('2d');
-        mctx.font = `bold 58px ${FONT}`;
-        const tw = mctx.measureText(big).width;
-        mctx.font = `17px ${FONT_MONO}`;
-        const aw = mctx.measureText(small).width;
-        if (tw > 0 && aw > 0) authorSize = Math.round(17 * (tw / aw));
-      }
-      watermark = LWC.createTextWatermark(chart.panes()[0], {
-        horzAlign: 'center',
-        vertAlign: 'center',
-        lines: [
-          {
-            text: big,
-            color: COLORS.watermark,
-            fontSize: 58,
-            fontStyle: 'bold',
-            fontFamily: FONT,
-          },
-          ...(small ? [{
-            text: small,
-            color: COLORS.watermark,
-            fontSize: authorSize,
-            fontFamily: FONT_MONO,
-            lineHeight: Math.max(46, Math.round(authorSize * 1.4)),
-          }] : []),
-        ],
-      });
+      const pane = chart.panes()[0];
+      const renderer = {
+        draw(target) {
+          target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
+            const { width, height } = mediaSize;
+            const t0 = WM_LINES[0];
+            ctx.save();
+            ctx.font = `${t0.weight} ${t0.size}px ${FONT}`;
+            const w0 = spacedWidth(ctx, t0.text, t0.size * t0.track);
+            const k = Math.min(1, (width * 0.6) / w0);
+            const cx = width / 2;
+            const sizes = WM_LINES.map((l) => l.size * k);
+            const block = sizes.reduce((a, b) => a + b, 0) + WM_GAP * k;
+            let y = (height - 18) / 2 - block / 2;
+            ctx.fillStyle = COLORS.watermark;
+            ctx.textBaseline = 'top';
+            ctx.textAlign = 'left';
+            WM_LINES.forEach((l, i) => {
+              ctx.font = `${l.weight} ${sizes[i]}px ${FONT}`;
+              drawSpaced(ctx, l.text, cx, y, sizes[i] * l.track);
+              y += sizes[i] + WM_GAP * k;
+            });
+            ctx.restore();
+          });
+        },
+      };
+      const prim = {
+        paneViews: () => [{ zOrder: () => 'bottom', renderer: () => renderer }],
+        updateAllViews() {},
+      };
+      pane.attachPrimitive(prim);
+      watermark = { detach: () => pane.detachPrimitive(prim) };
     } catch (e) {
       console.warn('水印创建失败（不影响功能）：', e);
       watermark = null;
     }
   }
 
-  // 主图价格读数（BTC/USD 右侧）：跟随十字线，移开时回落为实时价
-  function updateLegendPrice(v = null) {
-    const p = v ?? livePrice ?? dailyReal.at(-1)?.close;
-    $('legend-price').textContent = p != null ? fmtPrice(p) : '';
+  // 主图价格读数（BTC/USD 右侧）：跟随十字线，移开时回落为实时价。
+  // K 线模式悬停时一根蜡烛有四个价格，逐项展示开/高/低/收
+  function updateLegendPrice(bar = null) {
+    const el = $('legend-price');
+    if (bar && chartStyle === 'candles') {
+      const keys = t('legendOHLC');
+      el.innerHTML = [bar.open, bar.high, bar.low, bar.close]
+        .map((v, i) => `<span class="legend-k">${keys[i]}</span>${fmtPrice(v)}`)
+        .join('');
+      return;
+    }
+    const p = bar?.close ?? livePrice ?? dailyReal.at(-1)?.close;
+    el.textContent = p != null ? fmtPrice(p) : '';
   }
 
   // 副图标题行（DOM，与主图 OHLC 读数同一套排版）：名称 + 实时读数。
@@ -536,9 +573,15 @@ async function init() {
     // 拿不到链上高度时按锚点外推「此刻」的高度（旧写法外推到明天零点，
     // 会比真实高度超前最多一天的块数）
     const hNow = tipHeight ?? heightAt(Math.floor(Date.now() / 1000));
-    const horizonH = waveHorizonHeight(hNow);
+    // 视界只增不减：用户向右拖动时由 extendHorizon 继续后移
+    horizonH = Math.max(horizonH, waveHorizonHeight(hNow));
     const bucket = BLOCK_BUCKETS[timeframe];
     const ann = buildAnnotations(pivots, hNow, horizonH);
+    // lightweight-charts 按「距最后一根的偏移」保持视图：数据向右变长时
+    // 视图会被整体带着右移（向右延伸视界时会连锁触发、一路飞到几百年后）。
+    // 先记下当前逻辑范围，数据换完再原样放回——已有 K 线的逻辑坐标不变
+    const prevLen = bars.length;
+    const keepRange = prevLen ? chart.timeScale().getVisibleLogicalRange() : null;
     // 横轴覆盖 [区块 0, 未来视界]：价格数据之前与之后都用 whitespace 占位
     bars = extendBlocks(prependBlocks(aggregateByBlocks(daily, bucket), bucket), ann.extendTo, bucket);
     meta = ann.meta;
@@ -565,6 +608,7 @@ async function init() {
     if (solidData.length && dashedData.length) dashedData.unshift(solidData.at(-1));
     phaseSolid.setData(solidData);
     phaseDashed.setData(dashedData);
+    if (keepRange && bars.length !== prevLen) chart.timeScale().setVisibleLogicalRange(keepRange);
     waveNow = waveIndexAt(hNow);
     updateWaveTitle();
     // 标注挂载到当前可见的价格系列
@@ -604,28 +648,27 @@ async function init() {
     el.classList.add(dir === 'up' ? 'flash-up' : dir === 'down' ? 'flash-down' : 'flash');
   }
 
+  // 顶栏读数：平时是实时值；十字线悬停时改为所指 K 线的值（见 setScrub）。
+  // 悬停期间实时推送照常记账（lastShown/标签页标题），读数画完后再被悬停值覆盖
   function updateStats() {
+    updateLiveStats();
+    if (scrubH !== null) renderScrub();
+  }
+
+  function updateLiveStats() {
+    const scrubbing = scrubH !== null; // 悬停中不闪烁：闪的是被覆盖掉的实时值
     const last = dailyReal.at(-1);
     const prev = dailyReal.at(-2);
     const priceNow = livePrice ?? last?.close ?? null;
     if (priceNow !== null) {
       updateLegendPrice();
-      // 顶栏价格显示到美分：取整到美元会把逐笔成交的跳动全部抹平
-      $('stat-price').textContent = `$${priceNow.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`;
+      $('stat-price').textContent = fmtUsd(priceNow);
       $('stat-price-cell').classList.remove('skeleton');
-      if (Number.isFinite(lastShown.price) && priceNow !== lastShown.price) {
+      if (!scrubbing && Number.isFinite(lastShown.price) && priceNow !== lastShown.price) {
         flashValue($('stat-price').closest('.stat-value'), priceNow >= lastShown.price ? 'up' : 'down');
       }
       lastShown.price = priceNow;
-      if (prev) {
-        const chg = (priceNow - prev.close) / prev.close;
-        const el = $('stat-chg');
-        el.textContent = fmtPct(chg);
-        el.className = `chg ${chg >= 0 ? 'up' : 'down'}`;
-      }
+      if (prev) showChange((priceNow - prev.close) / prev.close);
       // 标签页标题即行情条（TradingView 式）：窄标签从右截断，优先级
       // 从左到右排——实时跳动的价格最高、慢变的 WWI 次之、站名殿后。
       // 只放两个裸数值：六万级的跳动数字自然读作 BTC 价格，0~1 的小数
@@ -641,22 +684,14 @@ async function init() {
     }
     // 顶栏狼波周期指数读数（颜色 = 该值的狼波色）+ 变化闪烁。
     // 指数与区块高度只依赖链上高度，不必等行情：骨架屏期间就先亮起
-    const waveEl = $('stat-wave');
     const waveText = waveNow !== null ? waveNow.toFixed(3) : '—';
-    waveEl.textContent = waveText;
-    waveEl.style.color = waveNow !== null ? waveTextColor(waveNow) : '';
-    if (lastShown.wave !== null && waveNow !== null && waveText !== lastShown.wave) {
-      flashValue(waveEl.closest('.stat-value'));
+    showWave(waveNow, meta ? meta.todayPos : tipHeight);
+    if (!scrubbing && lastShown.wave !== null && waveNow !== null && waveText !== lastShown.wave) {
+      flashValue($('stat-wave').closest('.stat-value'));
     }
     if (waveNow !== null) {
       lastShown.wave = waveText;
       $('stat-wave-cell').classList.remove('skeleton');
-    }
-    // 色标游标跟随当前指数值
-    const marker = $('ws-marker');
-    if (waveNow !== null) {
-      marker.hidden = false;
-      marker.style.bottom = `calc(${(waveNow * 100).toFixed(2)}% - 5px)`; // 10px 圆钮取中
     }
     // 区块高度：图表就绪后以标注元数据为准，之前直接用链上高度
     const hShown = meta ? meta.todayPos : tipHeight;
@@ -665,13 +700,83 @@ async function init() {
     // 链路中断或尚未拿到真实高度时加「≈」：全站约定，≈ = 推算值
     $('stat-height').textContent = `${link.heightStale ? '≈ ' : ''}${fmtInt(hShown)}`;
     $('stat-height-cell').classList.remove('skeleton');
-    if (Number.isFinite(lastShown.height) && Math.round(hShown) !== Math.round(lastShown.height)) {
+    if (!scrubbing && Number.isFinite(lastShown.height) && Math.round(hShown) !== Math.round(lastShown.height)) {
       flashValue($('stat-height').closest('.stat-value'));
     }
     lastShown.height = hShown;
   }
 
-  // ── 十字线 OHLC 读数（基于当前 bars） ──
+  function showChange(chg) {
+    const el = $('stat-chg');
+    el.textContent = chg === null ? '' : fmtPct(chg);
+    el.className = chg === null ? 'chg' : `chg ${chg >= 0 ? 'up' : 'down'}`;
+  }
+
+  // 狼波指数读数（颜色 = 该值的狼波色）+ 右侧色标指针。
+  // h = 该读数对应的区块高度，用来判断此刻在牛市上行（▲）还是熊市下行（▼）
+  function showWave(v, h) {
+    const waveEl = $('stat-wave');
+    const text = v !== null ? v.toFixed(3) : '—';
+    const color = v !== null ? waveTextColor(v) : '';
+    waveEl.textContent = text;
+    waveEl.style.color = color;
+    const marker = $('ws-marker');
+    if (v === null || h == null) return;
+    marker.hidden = false;
+    marker.style.bottom = `${(v * 100).toFixed(2)}%`;
+    $('ws-value').textContent = text;
+    $('ws-value').style.color = color;
+    const bull = isBullAt(h);
+    const dir = $('ws-dir');
+    dir.textContent = bull ? '▲' : '▼';
+    dir.style.color = bull ? COLORS.bullLabel : COLORS.bearLabel;
+  }
+
+  // ── 顶栏跟随十字线 ──
+  // 悬停时价格/涨跌、区块高度、狼波指数与色标游标都换成十字线所在 K 线的值
+  //（涨跌 = 相对上一根 K 线；未来推演区没有价格，只显示高度与指数），
+  // 实时指示灯随之隐去；移开后回落为实时值。
+  let scrubH = null;   // 十字线所在 K 线桶的起始高度（未悬停为 null）
+  let scrubBar = null; // 该桶的真实 K 线（未来推演区为 null）
+  const statsEl = document.querySelector('.stats');
+
+  function renderScrub() {
+    const b = scrubBar;
+    if (b) {
+      $('stat-price').textContent = fmtUsd(b.close);
+      const i = idxCache?.get(b.time);
+      const pc = i !== undefined ? prevRealClose(i) : null;
+      showChange(pc ? (b.close - pc) / pc : null);
+    } else {
+      $('stat-price').textContent = '—';
+      showChange(null);
+    }
+    $('stat-height').textContent = fmtInt(scrubH);
+    showWave(waveIndexAt(scrubH), scrubH);
+  }
+
+  function setScrub(h, bar) {
+    const was = scrubH !== null;
+    scrubH = h;
+    scrubBar = bar;
+    if (h !== null && !was) {
+      // 锁住各读数的当前宽度：悬停值变短时顶栏不跟着抖
+      for (const el of statsEl.querySelectorAll('.stat-value')) {
+        el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+      }
+      statsEl.classList.add('is-scrub');
+    }
+    if (h === null) {
+      if (!was) return;
+      for (const el of statsEl.querySelectorAll('.stat-value')) el.style.minWidth = '';
+      statsEl.classList.remove('is-scrub');
+      updateLiveStats();
+      return;
+    }
+    renderScrub();
+  }
+
+  // 上一根真实 K 线的收盘价（涨跌幅的基准；跳过 whitespace 占位）
   function prevRealClose(i) {
     for (let j = i - 1; j >= 0; j--) {
       if (bars[j].open !== undefined) return bars[j].close;
@@ -679,93 +784,71 @@ async function init() {
     return null;
   }
 
-  // ── 悬停信息卡：跟随光标，聚合该位置的全部读数 ──
-  // 头部 = 区块高度 + ≈日期；行 = 色条 + 名称 + 右对齐数值
-  //（开/高/低/收/涨跌幅 + 狼波指数 + 周期阶段）；
-  // 悬停在未来推演区（无价格数据）时只显示区块/指数/阶段
-  const tooltip = $('tooltip');
-  let mouseX = 0;
-  let mouseY = 0;
-  // 捕获阶段监听：先于图表库内部处理更新坐标，十字线回调里拿到的
-  // 一定是本次事件的位置；随移动同步重定位，避免一帧滞后
-  $('chart').addEventListener('mousemove', (e) => {
-    const r = $('chart').getBoundingClientRect();
-    mouseX = e.clientX - r.left;
-    mouseY = e.clientY - r.top;
-    if (!tooltip.hidden) placeTooltip();
-  }, { capture: true });
-  $('chart').addEventListener('mouseleave', () => { tooltip.hidden = true; });
+  // ── 靠近才吸附 ──
+  // 十字线只在光标离数据线足够近时才算「指着」某根 K 线：主图量到价格线
+  //（K 线取最高~最低区间，折线/狼波取与相邻两根相连的折线段），副图量到
+  // 狼波指数线。离得远就和未悬停一样——十字线隐去，全部读数保持实时值。
+  const SNAP_PX = 25;
 
-  // 贴着光标放置：默认右下方，越界时翻到另一侧
-  function placeTooltip() {
-    const host = $('chart');
-    const tw = tooltip.offsetWidth;
-    const th = tooltip.offsetHeight;
-    let left = mouseX + 18;
-    if (left + tw > host.clientWidth - 8) left = mouseX - 18 - tw;
-    let top = mouseY + 18;
-    if (top + th > host.clientHeight - 8) top = mouseY - 18 - th;
-    tooltip.style.left = `${Math.max(8, left)}px`;
-    tooltip.style.top = `${Math.max(8, top)}px`;
+  function segDist(px, py, a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len2 = dx * dx + dy * dy;
+    const k = len2 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2)) : 0;
+    return Math.hypot(px - (a.x + k * dx), py - (a.y + k * dy));
   }
 
-  function updateTooltip(param, bar) {
-    if (param?.time === undefined) {
-      tooltip.hidden = true;
-      return;
+  function nearData(param) {
+    if (param?.time === undefined || !param.point) return false;
+    if (!idxCache) idxCache = new Map(bars.map((x, i) => [x.time, i]));
+    const i = idxCache.get(param.time);
+    if (i === undefined) return false;
+    const { x, y } = param.point;
+    const ts = chart.timeScale();
+    const inSub = param.paneIndex === 1;
+    const host = inSub ? phaseSolid : styleHost();
+    if (!inSub && chartStyle === 'candles') {
+      const b = bars[i];
+      if (b.open === undefined) return false;
+      const yh = host.priceToCoordinate(b.high);
+      const yl = host.priceToCoordinate(b.low);
+      return yh !== null && yl !== null && y >= yh - SNAP_PX && y <= yl + SNAP_PX;
     }
-    const h = param.time;
-    const row = (chip, label, val) =>
-      `<div class="tt-row"><i class="tt-chip" style="background:${chip}"></i>`
-      + `<span class="tt-label">${label}</span><span class="tt-val">${val}</span></div>`;
-    let rows = '';
-    if (bar) {
-      const i = idxCache?.get(bar.time);
-      const prevClose = i !== undefined ? prevRealClose(i) : null;
-      const chg = prevClose ? (bar.close - prevClose) / prevClose : null;
-      const dirColor = chg !== null && chg < 0 ? COLORS.down : COLORS.up;
-      if (chartStyle === 'candles') {
-        // K 线模式：一根蜡烛有四个价格，逐项展示
-        const [o, hi, lo, cl] = t('legendOHLC');
-        rows += row(dirColor, o, fmtPrice(bar.open));
-        rows += row(dirColor, hi, fmtPrice(bar.high));
-        rows += row(dirColor, lo, fmtPrice(bar.low));
-        rows += row(dirColor, cl, fmtPrice(bar.close));
-      } else {
-        // 折线/狼波着色：线本体取收盘价，只展示这一个价格
-        rows += row(dirColor, t('ttPrice'), fmtPrice(bar.close));
-      }
-      if (chg !== null) rows += row(dirColor, t('ttChange'), fmtPct(chg));
+    // 折线：光标所在桶与左右邻桶连成的线段
+    const value = (b) => (inSub ? waveIndexAt(b.time) : b.open !== undefined ? b.close : null);
+    const pts = [];
+    for (let j = i - 1; j <= i + 1; j++) {
+      const b = bars[j];
+      const v = b ? value(b) : null;
+      if (v === null) continue;
+      const px = ts.logicalToCoordinate(j);
+      const py = host.priceToCoordinate(v);
+      if (px !== null && py !== null) pts.push({ x: px, y: py, mid: j === i });
     }
-    const v = waveIndexAt(h);
-    rows += row(waveTextColor(v), t('waveLabel'), v.toFixed(3));
-    // 周期阶段：狼波上行段 = 牛市，下行段 = 熊市
-    const s = (((h + WAVE_BULL_HALF) % HALVING_INTERVAL) + HALVING_INTERVAL) % HALVING_INTERVAL;
-    const isBull = s < 2 * WAVE_BULL_HALF;
-    rows += row(
-      isBull ? COLORS.bullLabel : COLORS.bearLabel,
-      t('ttPhase'),
-      isBull ? t('bull') : t('bear'),
-    );
-    // 往期同位：之前各轮周期在同一周期位置的日期与价格（近 → 远）
-    const priced = echoMarks.filter((m) => m.price !== null);
-    if (priced.length) {
-      rows += `<div class="tt-sub">${t('ttEcho')}</div>`;
-      for (const m of priced) {
-        rows += row(
-          waveTextColor(m.wave),
-          t('ttEchoRow', m.k, fmtYMD(timeAtHeight(m.time))),
-          fmtPrice(m.price),
-        );
-      }
+    if (!pts.some((p) => p.mid)) return false;
+    if (pts.length === 1) return Math.hypot(x - pts[0].x, y - pts[0].y) <= SNAP_PX;
+    for (let k = 1; k < pts.length; k++) {
+      if (segDist(x, y, pts[k - 1], pts[k]) <= SNAP_PX) return true;
     }
-    tooltip.innerHTML =
-      `<div class="tt-head"><b>${t('ttBlock', fmtInt(h))}</b> ≈ ${fmtYMD(timeAtHeight(h))}</div>${rows}`;
-    tooltip.hidden = false;
-    placeTooltip();
+    return false;
   }
 
-  chart.subscribeCrosshairMove((param) => {
+  // 十字线与数据线上的落点只在吸附时显示（状态切换时才改选项）
+  let crosshairShown = true;
+  function showCrosshair(on) {
+    if (on === crosshairShown) return;
+    crosshairShown = on;
+    const line = { visible: on, labelVisible: on };
+    chart.applyOptions({ crosshair: { vertLine: line, horzLine: line } });
+    for (const sr of [lineSeries, waveLine, phaseSolid, phaseDashed]) {
+      sr.applyOptions({ crosshairMarkerVisible: on });
+    }
+  }
+
+  chart.subscribeCrosshairMove((raw) => {
+    const near = nearData(raw);
+    showCrosshair(near);
+    const param = near ? raw : null;
     // 读数直接按时间键查 bars，不依赖价格系列（K线/折线切换均可用）
     let hovered = null;
     if (param?.time !== undefined) {
@@ -775,11 +858,12 @@ async function init() {
     }
     // 底轴浮标：十字线位置的高度与≈日期
     updateAxisCursor(param?.time !== undefined ? param.time : null);
-    // 往期同位回声先于悬停卡刷新：卡片要列出同一组标记
+    // 往期同位回声
     echoTime = param?.time !== undefined ? param.time : null;
     applyEcho();
-    updateTooltip(param, hovered);
-    updateLegendPrice(hovered ? hovered.close : null);
+    updateLegendPrice(hovered);
+    // 顶栏读数与色标游标跟随十字线（负高度不存在，按未悬停处理）
+    setScrub(param?.time !== undefined && param.time >= 0 ? param.time : null, hovered);
     // 狼波指数读数跟随十字线（未来虚线段也有值），移开时回落到当前值
     const w = param?.time !== undefined
       ? (param.seriesData.get(phaseSolid) ?? param.seriesData.get(phaseDashed))
@@ -863,6 +947,11 @@ async function init() {
     $('about-title').textContent = t('aboutTitle');
     $('about-body').innerHTML = t('aboutHtml');
     $('about-close').setAttribute('aria-label', t('closeLabel'));
+    $('shot-toggle').title = t('titleShot');
+    $('shot-title').textContent = t('shotTitle');
+    $('shot-close').setAttribute('aria-label', t('closeLabel'));
+    $('shot-copy-text').textContent = t('shotCopy');
+    $('shot-save-text').textContent = t('shotSave');
     scaleButtons.forEach((b) => { b.textContent = t(b.dataset.scale === 'log' ? 'log' : 'linear'); });
     $('ws-top').textContent = t('scaleTop');
     $('ws-bottom').textContent = t('scaleBottom');
@@ -870,33 +959,79 @@ async function init() {
   }
   applyStaticLang();
 
-  // ── 指标说明弹窗：按钮打开；点遮罩 / 关闭按钮 / Esc 关闭 ──
+  // ── 弹窗（指标说明 / 分享截图）：按钮打开；点遮罩 / 关闭按钮 / Esc 关闭 ──
   // 离场沿到场路径反向播放（.closing 动画），播完才真正 hidden；
   // 退场途中再次打开会打断退场、立即回到打开态（动画可打断）
-  const aboutOverlay = $('about-overlay');
-  function openAbout() {
-    aboutOverlay.classList.remove('closing');
-    aboutOverlay.hidden = false;
-  }
-  function closeAbout() {
-    if (aboutOverlay.hidden || aboutOverlay.classList.contains('closing')) return;
-    aboutOverlay.classList.add('closing');
-    const done = () => {
-      if (aboutOverlay.classList.contains('closing')) {
-        aboutOverlay.hidden = true;
-        aboutOverlay.classList.remove('closing');
-      }
+  function modal(overlay, closeBtn) {
+    const open = () => {
+      overlay.classList.remove('closing');
+      overlay.hidden = false;
     };
-    aboutOverlay.addEventListener('animationend', done, { once: true });
-    setTimeout(done, 300); // 动画事件缺失时的兜底
+    const close = () => {
+      if (overlay.hidden || overlay.classList.contains('closing')) return;
+      overlay.classList.add('closing');
+      const done = () => {
+        if (overlay.classList.contains('closing')) {
+          overlay.hidden = true;
+          overlay.classList.remove('closing');
+        }
+      };
+      overlay.addEventListener('animationend', done, { once: true });
+      setTimeout(done, 300); // 动画事件缺失时的兜底
+    };
+    closeBtn.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) close();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !overlay.hidden) close();
+    });
+    return { open, close };
   }
-  $('about-toggle').addEventListener('click', openAbout);
-  $('about-close').addEventListener('click', closeAbout);
-  aboutOverlay.addEventListener('click', (e) => {
-    if (e.target === aboutOverlay) closeAbout();
+
+  const about = modal($('about-overlay'), $('about-close'));
+  $('about-toggle').addEventListener('click', about.open);
+
+  // ── 分享截图：按当前所见合成 PNG，预览后可复制到剪贴板或保存 ──
+  const shot = modal($('shot-overlay'), $('shot-close'));
+  let shotBlob = null;
+  let shotName = '';
+  let shotUrl = null;
+  let copyTimer = null;
+  const canCopy = !!(navigator.clipboard?.write && window.ClipboardItem);
+  $('shot-copy').hidden = !canCopy;
+  $('shot-toggle').addEventListener('click', async () => {
+    if (!bars.length) return; // 行情未到齐：没有可截的图
+    clearTimeout(copyTimer);
+    $('shot-copy-text').textContent = t('shotCopy');
+    const canvas = await renderSnapshot(chart);
+    shotName = snapshotFilename();
+    shotBlob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = URL.createObjectURL(shotBlob);
+    $('shot-img').src = shotUrl;
+    shot.open();
   });
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !aboutOverlay.hidden) closeAbout();
+  $('shot-copy').addEventListener('click', async () => {
+    if (!shotBlob) return;
+    clearTimeout(copyTimer);
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': shotBlob })]);
+      $('shot-copy-text').textContent = t('shotCopied');
+    } catch (e) {
+      console.error(e);
+      $('shot-copy-text').textContent = t('shotCopyFail');
+    }
+    copyTimer = setTimeout(() => { $('shot-copy-text').textContent = t('shotCopy'); }, 1800);
+  });
+  $('shot-save').addEventListener('click', () => {
+    if (!shotUrl) return;
+    const a = document.createElement('a');
+    a.href = shotUrl;
+    a.download = shotName;
+    document.body.append(a);
+    a.click();
+    a.remove();
   });
 
   $('lang-toggle').addEventListener('click', () => {
@@ -1131,6 +1266,8 @@ async function init() {
       render(candles, { fit: true });
       makeWatermark();
       hideSkeleton();
+      // Geist 网页字体异步到达后重绘画布（轴刻度、标签、水印都用它）
+      document.fonts?.ready.then(() => chart.applyOptions({}));
     } catch (e) {
       console.warn('行情历史数据加载失败：', e);
       showSkeletonError('loadFailData', e.message);

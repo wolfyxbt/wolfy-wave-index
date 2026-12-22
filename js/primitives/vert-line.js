@@ -42,13 +42,13 @@ export class VertLine extends Primitive {
     const x = this._x(media);
     if (x === null) return;
     ctx.save();
-    ctx.font = `600 10.5px ${FONT}`;
+    ctx.font = `600 13px ${FONT}`;
     ctx.fillStyle = this._labelColor;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    // 旋转 90°：文字沿线向下书写，字形中线落在线右侧 8px 处；
+    // 旋转 90°：文字沿线向下书写，字形中线落在线右侧 10px 处；
     // 起点避开左上角的系列读数行（BTC/USD）
-    ctx.translate(x + 8, 36);
+    ctx.translate(x + 10, 45);
     ctx.rotate(Math.PI / 2);
     ctx.fillText(this._label, 0, 0);
     ctx.restore();

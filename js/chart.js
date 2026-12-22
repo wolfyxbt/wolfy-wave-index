@@ -13,7 +13,7 @@ function themeOptions() {
       background: { type: 'solid', color: COLORS.chartBg },
       textColor: COLORS.chartText,
       fontFamily: FONT_MONO, // 轴上只有数字：数据终端语言要求数字一律等宽
-      fontSize: 11,
+      fontSize: 14,
       attributionLogo: false, // 库署名已在 README/页脚层面保留
       panes: {
         separatorColor: COLORS.scaleBorder,

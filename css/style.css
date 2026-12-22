@@ -1,58 +1,84 @@
+/* Geist 字体（Vercel，SIL OFL 1.1，许可见 vendor/geist/OFL.txt），可变字重本地托管 */
+@font-face {
+  font-family: "Geist";
+  src: url("../vendor/geist/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../vendor/geist/GeistMono-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ── 设计令牌：取自 Vercel Geist 设计系统 ──
+   https://vercel.com/geist/colors
+   界面几乎纯黑白灰，色彩只留给数据（狼波色谱、涨跌、牛熊）；
+   左侧注释为对应的 Geist 令牌；本站变量名沿用旧名，避免全站改名 */
 :root[data-theme="dark"] {
-  --bg: #0e1117;
-  --chrome: #12161f;               /* 顶栏/工具栏/页脚的镶边底色：略浮于图表区 */
-  --panel: #151b26;
-  --panel-2: #1a2130;
-  --border: #323c4d;
-  --hover: #1c2432;
-  --ctl-track: #151b26;  /* 分段控件轨道（暗色沿用 panel） */
-  --ctl-active: #2a3448; /* 控件选中态底色（比 panel 明显亮一档） */
-  --text: #e4e8f0;
-  --sub: #8b93a1;
-  --faint: #5c6470;
-  --accent: #2e6bff;
-  --up: #089981;
-  --down: #f23645;
-  --live: #22c55e;        /* 实时圆点（亮绿，两主题共用语义） */
-  --invert-bg: #e4e8f0;   /* 图标按钮悬停反转（暗色转译：亮底翻黑） */
-  --invert-fg: #0e1117;
+  --bg: #0a0a0a;                       /* background-100 */
+  --chrome: #0a0a0a;                   /* background-100：栏区与图表同底，靠细线分区 */
+  --panel: #0a0a0a;                    /* background-100 + 细边框 */
+  --panel-2: #1a1a1a;                  /* gray-100 */
+  --border: rgba(255, 255, 255, 0.141);  /* gray-alpha-400 */
+  --border-heavy: #454545;             /* gray-500 */
+  --hover: #1f1f1f;                    /* gray-200 */
+  --ctl-track: #0a0a0a;                /* background-100 */
+  --ctl-active: #2e2e2e;               /* gray-400 */
+  --text: #ededed;                     /* gray-1000 */
+  --sub: #a1a1a1;                      /* gray-900 */
+  --faint: #878787;                    /* gray-600 */
+  --accent: #47a8ff;                   /* blue-900：链接 / 焦点 */
+  --accent-wash: #022248;              /* blue-200 */
+  --up: #00ca50;                       /* green-900 */
+  --down: #ff565f;                     /* red-900 */
+  --live: #00ac3a;                     /* green-700 */
   --shadow-active: none;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow-menu: 0 0 0 1px rgba(255, 255, 255, 0.141), 0 5px 10px -4px rgba(0, 0, 0, 0.4), 0 20px 30px -8px rgba(0, 0, 0, 0.5);
 }
 
 :root[data-theme="light"] {
-  /* 数据终端语言原生 token：中性灰阶铺在白色之上 */
-  --bg: #f9fafb;          /* gray-50 页面底 */
-  --chrome: #ffffff;      /* 表面：栏、卡片 */
-  --panel: #ffffff;
-  --panel-2: #f9fafb;
-  --border: #e5e7eb;      /* gray-200 */
-  --hover: #f3f4f6;       /* gray-100 */
-  --ctl-track: #f3f4f6;   /* gray-100 分段控件轨道 */
-  --ctl-active: #ffffff;  /* 分段激活 = 白色胶囊 + shadow-sm */
-  --text: #111827;        /* gray-900 强调/数字 */
-  --sub: #6b7280;         /* gray-500 弱化文字 */
-  --faint: #9ca3af;       /* gray-400 */
-  --accent: #2962ff;
-  --up: #16a34a;          /* green-600 */
-  --down: #dc2626;        /* red-600 */
-  --live: #22c55e;        /* green-500 实时圆点 */
-  --invert-bg: #000000;   /* 图标按钮悬停：黑底翻白 */
-  --invert-fg: #ffffff;
-  --shadow-active: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --bg: #ffffff;                       /* background-100 */
+  --chrome: #ffffff;                   /* background-100 */
+  --panel: #ffffff;                    /* background-100 + 细边框 */
+  --panel-2: #fafafa;                  /* background-200 */
+  --border: rgba(0, 0, 0, 0.078);      /* gray-alpha-400 */
+  --border-heavy: #c9c9c9;             /* gray-500 */
+  --hover: #f2f2f2;                    /* gray-100 */
+  --ctl-track: #ffffff;                /* background-100 */
+  --ctl-active: #ebebeb;               /* gray-200 */
+  --text: #171717;                     /* gray-1000 */
+  --sub: #4d4d4d;                      /* gray-900 */
+  --faint: #8f8f8f;                    /* gray-700 */
+  --accent: #006bff;                   /* blue-700：链接 / 焦点 */
+  --accent-wash: #e9f4ff;              /* blue-200 */
+  --up: #107d32;                       /* green-900 */
+  --down: #d8001b;                     /* red-900 */
+  --live: #28a948;                     /* green-700 */
+  --shadow-active: none;
+  --overlay: rgba(0, 0, 0, 0.25);
+  --shadow-menu: 0 0 0 1px rgba(0, 0, 0, 0.078), 0 5px 10px -4px rgba(0, 0, 0, 0.04), 0 20px 30px -8px rgba(0, 0, 0, 0.06);
 }
 
 :root {
-  --ctl-h: 28px; /* 顶栏/工具栏所有控件的统一总高 */
-  /* 数据终端语言：界面文字 = 系统无衬线，数字一律 = 系统等宽 */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --ctl-h: 40px; /* 栏区控件统一总高（Geist small 按钮） */
+  /* Geist Sans / Geist Mono（SIL OFL），中文回落到系统字体；数字一律等宽 */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
                "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
                "Liberation Mono", monospace;
-  /* 圆角阶：标签/胶囊 6，按钮/分段 8，容器/浮层 12，圆点全圆 */
-  --r-s: 6px;
-  --r-m: 8px;
-  --r-l: 12px;
-  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  /* 圆角阶（Geist）：标签 4，控件 6，容器 12 */
+  --r-s: 5px;
+  --r-m: 7.5px;
+  --r-l: 15px;
+  --r-full: 12499px;
+  /* 投影（Geist shadow-menu / shadow-modal：细描边 + 柔和下沉） */
+  --shadow-1: var(--shadow-menu);
+  --shadow-xl: var(--shadow-menu);
 }
 
 [hidden] {
@@ -79,14 +105,14 @@
   transform: scale(0.96);
 }
 
-/* 焦点环：2px 中性灰（数据终端语言：无彩色焦点态） */
+/* 焦点环：2.5px 主色外环（键盘导航须一眼可见） */
 :focus-visible {
-  outline: 2px solid var(--border);
-  outline-offset: -1px;
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2.5px;
 }
 
 ::selection {
-  background: rgba(46, 107, 255, 0.35);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 * {
@@ -102,7 +128,7 @@ html, body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -117,10 +143,10 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: 20px;
+  padding: 10px 20px;
   background: var(--chrome);
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--border);
   flex: none;
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
@@ -128,7 +154,7 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .brand-mark {
@@ -136,36 +162,38 @@ body {
   display: block;
 }
 
+/* Geist heading：600 字重 + 收紧字距 */
 .brand-name {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   white-space: nowrap;
   line-height: 1.15;
 }
 
 /* 副标题：字距拉开的小号大写，交易台风格；英文界面下隐藏（与主名重复） */
 .brand-sub {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 2px;
+  letter-spacing: 2.5px;
   color: var(--faint);
   white-space: nowrap;
   margin-top: 1px;
 }
 
+/* 读数与右侧按钮优先完整显示，空间不足时由中部控件带横向滚动让位 */
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
+  gap: 20px;
+  flex: none;
 }
 
 /* ── 右上角：语言双选滑块 + 主题图标按钮 ── */
 .top-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: none;
 }
 
@@ -173,7 +201,7 @@ body {
   （中文态「中」/ 英文态「EN」，与月亮/太阳的“显示当前态”一致） */
 .icon-btn .glyph-zh,
 .icon-btn .glyph-en {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1;
 }
@@ -181,30 +209,25 @@ body {
 html[lang="en"] .glyph-zh { display: none; }
 html:not([lang="en"]) .glyph-en { display: none; }
 
+/* 图标按钮（Geist tertiary）：无边框，悬停铺浅灰底，7.5px 圆角 */
 .icon-btn {
   border-radius: var(--r-m);
   text-decoration: none; /* 链接形态（X / GitHub）与按钮同款 */
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  width: var(--ctl-h);
   height: var(--ctl-h);
   padding: 0;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: none;
   color: var(--sub);
   cursor: pointer;
 }
 
-.icon-btn {
-  transition: color 0.12s ease, background-color 0.12s ease;
-}
-
-/* 数据终端语言标志性交互：图标按钮悬停反转（黑底翻白 / 暗色亮底翻黑） */
 .icon-btn:hover {
-  color: var(--invert-fg);
-  background: var(--invert-bg);
-  border-color: var(--invert-bg);
+  color: var(--text);
+  background: var(--hover);
 }
 
 /* 主题按钮显示当前状态：深色 = 月亮，浅色 = 太阳 */
@@ -214,10 +237,7 @@ html:not([lang="en"]) .glyph-en { display: none; }
 .stats {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: 15px;
 }
 
 .stats::-webkit-scrollbar {
@@ -230,30 +250,32 @@ html:not([lang="en"]) .glyph-en { display: none; }
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
+  gap: 2.5px;
   white-space: nowrap;
 }
 
 .stat + .stat {
   border-left: 1px solid var(--border);
-  padding-left: 10px;
+  padding-left: 15px;
 }
 
+/* Geist label-mono：等宽小号大写 */
 .stat-label {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
+  gap: 7.5px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   color: var(--sub);
 }
 
 /* 实时数据指示：常驻脉动圆点（指示灯语义），暗示该数值在动态更新 */
 .live-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   flex: none;
   border-radius: 50%;
   background: var(--live);
@@ -265,6 +287,11 @@ html:not([lang="en"]) .glyph-en { display: none; }
   50% { opacity: 0.25; }
 }
 
+/* 十字线悬停中：顶栏显示的是所指 K 线的历史读数，实时指示灯隐去（占位保留，不挤动布局） */
+.stats.is-scrub .live-dot {
+  visibility: hidden;
+}
+
 /* 链路中断：指示灯熄灭（中性灰、停止脉动）；高度读数同时加「≈」标明为推算值 */
 .live-dot.off {
   background: var(--faint);
@@ -274,26 +301,26 @@ html:not([lang="en"]) .glyph-en { display: none; }
 .stat-value {
   display: flex;
   align-items: baseline;
-  gap: 7px;
+  gap: 9px;
   /* 负外边距 + 内边距：闪烁底色向外渗出一圈，不挤动布局 */
-  padding: 1px 5px;
+  padding: 1px 6px;
   margin: -1px -5px;
   border-radius: var(--r-s);
 }
 
 /* 数值更新闪烁：变化瞬间底色亮起后淡出（价格按涨跌方向着色） */
 @keyframes flash-neutral {
-  0% { background: rgba(46, 107, 255, 0.30); }
+  0% { background: color-mix(in srgb, var(--accent) 30%, transparent); }
   100% { background: transparent; }
 }
 
 @keyframes flash-up {
-  0% { background: rgba(8, 153, 129, 0.32); }
+  0% { background: color-mix(in srgb, var(--up) 32%, transparent); }
   100% { background: transparent; }
 }
 
 @keyframes flash-down {
-  0% { background: rgba(242, 54, 69, 0.32); }
+  0% { background: color-mix(in srgb, var(--down) 32%, transparent); }
   100% { background: transparent; }
 }
 
@@ -303,16 +330,16 @@ html:not([lang="en"]) .glyph-en { display: none; }
 
 .price {
   font-family: var(--font-mono);
-  font-size: 15px; /* 等宽主数值（term-data） */
-  font-weight: 700;
+  font-size: 19px; /* 等宽主数值 */
+  font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .chg {
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -327,10 +354,11 @@ html:not([lang="en"]) .glyph-en { display: none; }
 .top-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
+  flex: 1 1 auto;
   min-width: 0;
   border-left: 1px solid var(--border);
-  padding-left: 12px;
+  padding-left: 20px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -339,10 +367,19 @@ html:not([lang="en"]) .glyph-en { display: none; }
   display: none;
 }
 
+/* 右缘渐隐：放不下被截断时暗示可横向滚动；末尾留出同宽空白，
+   完整显示时最后一个控件不受渐隐影响 */
+.top-controls {
+  padding-right: 30px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent);
+}
+
 .top-controls > * {
   flex: none; /* 控件不许被压窄：放不下走横向滚动 */
 }
 
+/* 分段控件（Geist Switch）：细边框轨道 + 灰色选中块，7.5px 圆角 */
 .seg {
   border-radius: var(--r-m);
   /* 组内选项等宽（自动宽度 grid 的 1fr 列会统一到最宽项）：
@@ -350,8 +387,8 @@ html:not([lang="en"]) .glyph-en { display: none; }
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 2px;
-  padding: 2px;
+  gap: 2.5px;
+  padding: 2.5px;
   height: var(--ctl-h);
   background: var(--ctl-track);
   border: 1px solid var(--border);
@@ -366,10 +403,10 @@ html:not([lang="en"]) .glyph-en { display: none; }
   border: none;
   background: none;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 500;
   font-family: inherit;
-  padding: 0 9px;
+  padding: 0 12px;
   cursor: pointer;
   white-space: nowrap;
   transition: color 0.12s ease, background-color 0.12s ease;
@@ -377,10 +414,9 @@ html:not([lang="en"]) .glyph-en { display: none; }
 
 .seg button:not(.active):hover {
   color: var(--text);
-  background: var(--hover);
 }
 
-/* 选中态：抬起的白色胶囊（浅色带 shadow-sm；暗色以亮一档底色转译） */
+/* 选中态：灰色块 + 主文字色（Geist 不用彩色强调选中） */
 .seg button.active {
   background: var(--ctl-active);
   color: var(--text);
@@ -392,13 +428,15 @@ html:not([lang="en"]) .glyph-en { display: none; }
   border-radius: var(--r-m);
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 7.5px;
+  width: var(--ctl-h);
   height: var(--ctl-h);
-  padding: 0 10px;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  padding: 0;
+  background: transparent;
+  border: none;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
@@ -412,6 +450,7 @@ html:not([lang="en"]) .glyph-en { display: none; }
   background: var(--hover);
 }
 
+/* 开启态：灰色块 + 主文字色，与分段控件的选中态同一语言 */
 .toggle-btn.active {
   background: var(--ctl-active);
   color: var(--text);
@@ -419,6 +458,7 @@ html:not([lang="en"]) .glyph-en { display: none; }
 
 .toggle-btn.active:hover {
   background: var(--ctl-active);
+  color: var(--text);
 }
 
 /* 纯图标开关的关闭态：图标压暗（配合非激活底色） */
@@ -427,8 +467,8 @@ html:not([lang="en"]) .glyph-en { display: none; }
 /* ── 底部区块刻度轴（主轴：区块高度，副行：对应≈日期） ── */
 .block-axis {
   position: relative;
-  height: 40px;
-  border-top: 2px solid var(--border);
+  height: 50px;
+  border-top: 1px solid var(--border);
   background: var(--bg);
   overflow: hidden;
   flex: none;
@@ -442,12 +482,14 @@ html:not([lang="en"]) .glyph-en { display: none; }
   bottom: 0;
   display: flex;
   align-items: center;
-  padding: 0 10px 0 14px;
+  padding: 0 12px 0 18px;
   background: var(--bg);
-  font-size: 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
   font-weight: 500;
   color: var(--faint);
-  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  letter-spacing: 0;
   z-index: 1;
   user-select: none;
 }
@@ -455,9 +497,9 @@ html:not([lang="en"]) .glyph-en { display: none; }
 .bx-label {
   font-family: var(--font-mono);
   position: absolute;
-  top: 6px;
+  top: 7.5px;
   transform: translateX(-50%);
-  font-size: 11px;
+  font-size: 14px;
   color: var(--sub);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -467,9 +509,9 @@ html:not([lang="en"]) .glyph-en { display: none; }
 .bx-date {
   font-family: var(--font-mono);
   position: absolute;
-  top: 22px;
+  top: 28px;
   transform: translateX(-50%);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -480,7 +522,7 @@ html:not([lang="en"]) .glyph-en { display: none; }
   position: absolute;
   top: 0;
   width: 1px;
-  height: 4px;
+  height: 5px;
   background: var(--sub);
   opacity: 0.8;
 }
@@ -500,14 +542,14 @@ html:not([lang="en"]) .glyph-en { display: none; }
 /* 底轴上的当前区块高度数值牌（常驻，反色高亮） */
 .bx-now {
   font-family: var(--font-mono);
-  border-radius: var(--r-s);
+  border-radius: var(--r-m);
   position: absolute;
-  top: 7px;
+  top: 9px;
   transform: translateX(-50%);
-  padding: 3px 8px;
+  padding: 4px 10px;
   background: var(--sub);
   color: var(--bg);
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -518,37 +560,18 @@ html:not([lang="en"]) .glyph-en { display: none; }
 /* 十字线在轴上的浮标：高度 · 日期 */
 .bx-cursor {
   font-family: var(--font-mono);
-  border-radius: var(--r-s);
+  border-radius: var(--r-m);
   position: absolute;
-  top: 7px;
+  top: 9px;
   transform: translateX(-50%);
-  padding: 3px 8px;
+  padding: 4px 10px;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: 14px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   z-index: 2;
-  pointer-events: none;
-}
-
-/* 往期同位回声在轴上的日期牌：与十字线浮标同形，虚线边 + 弱化文字，
-   表示「不是光标本体，而是之前周期的同一位置」 */
-.bx-echo {
-  font-family: var(--font-mono);
-  border-radius: var(--r-s);
-  position: absolute;
-  top: 7px;
-  transform: translateX(-50%);
-  padding: 3px 8px;
-  background: var(--bg);
-  border: 1px dashed var(--border);
-  font-size: 11px;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  z-index: 1;
   pointer-events: none;
 }
 
@@ -577,31 +600,36 @@ html:not([lang="en"]) .glyph-en { display: none; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
-  padding: 10px 10px 10px 6px;
-  border-left: 2px solid var(--border);
+  gap: 9px;
+  width: 120px;
+  padding: 15px 10px;
+  border-left: 1px solid var(--border);
   user-select: none;
 }
 
+/* 两端语义：1 = 牛顶、0 = 熊底 */
 .ws-label {
-  font-size: 11px;
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--sub);
   white-space: nowrap;
 }
 
 .ws-body {
+  position: relative;
   flex: 1;
   min-height: 0;
+  align-self: stretch;
   display: flex;
-  gap: 6px;
+  gap: 10px;
+  margin: 7.5px 0;
 }
 
 .ws-bar {
-  border-radius: 3px;
-  position: relative;
-  width: 12px;
+  border-radius: var(--r-full);
+  width: 15px;
   height: 100%;
-  border: 1px solid var(--border);
   /* 渐变底色由 main.js 按 WAVE_COLOR_STOPS 生成，与折线颜色严格一致 */
 }
 
@@ -611,7 +639,7 @@ html:not([lang="en"]) .glyph-en { display: none; }
   flex-direction: column;
   justify-content: space-between;
   margin: -4px 0;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -620,35 +648,83 @@ html:not([lang="en"]) .glyph-en { display: none; }
   line-height: 1;
 }
 
-/* 当前指数游标：横线钉在色条上对应位置 */
-/* 当前指数游标：圆形滑块拇指扣在渐变条上 */
+/* 当前读数：指针横跨色条，数值牌贴在右侧并盖住附近刻度。
+   bottom 由 JS 按值设为百分比，translateY(50%) 让指针中线落在该值上 */
 .ws-marker {
   position: absolute;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  margin-left: -5px;
-  border-radius: 50%;
-  background: var(--text);
-  border: 2px solid var(--bg);
+  left: -4px;
+  display: flex;
+  align-items: center;
+  transform: translateY(50%);
   pointer-events: none;
 }
 
+.ws-needle {
+  width: 25px;
+  height: 4px;
+  border-radius: 2.5px;
+  background: var(--text);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+
+.ws-pill {
+  font-family: var(--font-mono);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 7.5px;
+  padding: 2.5px 7.5px;
+  border-radius: var(--r-s);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 指向色条的小尖角 */
+.ws-pill::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -4px;
+  transform: rotate(45deg);
+  background: var(--panel-2);
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.ws-pill b {
+  position: relative;
+}
+
+.ws-pill i {
+  position: relative;
+  font-size: 11px;
+  font-style: normal;
+}
+
 /* 副图（狼波指数窗格）显隐开关：浮在窗格右上角；窗格收起后退到图表右下角。
-   高度 24px 是刻意的例外：浮在数据上方的迷你控件，比栏区控件紧凑一档 */
+   高度 30px 是刻意的例外：浮在数据上方的迷你控件，比栏区控件紧凑一档 */
 .phase-toggle {
   border-radius: var(--r-m);
   position: absolute;
   z-index: 12;
   display: flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 8px;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
   background: var(--panel);
   border: 1px solid var(--border);
   color: var(--sub);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
@@ -665,12 +741,12 @@ html:not([lang="en"]) .glyph-en { display: none; }
 }
 
 .phase-toggle.active {
-  background: var(--ctl-active);
+  background: var(--panel-2);
   color: var(--text);
 }
 
 .phase-toggle.active:hover {
-  background: var(--ctl-active);
+  background: var(--hover);
 }
 
 .phase-toggle .icon-expand { display: none; }
@@ -679,12 +755,12 @@ html:not([lang="en"]) .glyph-en { display: none; }
 
 .legend {
   position: absolute;
-  top: 10px;
-  left: 14px;
+  top: 12px;
+  left: 18px;
   z-index: 10;
   pointer-events: none;
   user-select: none;
-  font-size: 12px;
+  font-size: 15px;
   color: var(--sub);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -698,106 +774,45 @@ html:not([lang="en"]) .glyph-en { display: none; }
 /* 主图价格读数：与副图指数读数同一套「名称 + 值」排版 */
 .legend .legend-val {
   font-weight: 600;
-  margin-left: 12px;
+  margin-left: 15px;
 }
 
 /* 副图标题行：与主图系列标识完全同一套排版（字体/字号/左距/留白），
    纵向位置由 JS 跟随副图面板顶部 */
 .phase-legend .wave-text {
   font-weight: 600;
-  margin-left: 12px;
+  margin-left: 15px;
 }
 
-/* ── 悬停信息卡：跟随十字线，聚合该位置的全部读数 ── */
-.chart-tooltip {
-  border-radius: var(--r-l);
-  position: absolute;
-  z-index: 15;
-  min-width: 200px;
-  padding: 10px 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-xl);
-  font-size: 12px;
-  pointer-events: none;
-  user-select: none;
-}
-
-.tt-head {
-  padding-bottom: 7px;
-  margin-bottom: 7px;
-  border-bottom: 1px solid var(--border);
+/* K 线模式悬停：开/高/低/收的键名（弱化），值沿用 .legend-val 的主文字色 */
+.legend .legend-k {
+  margin: 0 5px 0 12px;
   color: var(--sub);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  font-weight: 400;
 }
 
-.tt-head b {
-  font-family: var(--font-mono);
-  color: var(--text);
-  font-weight: 700;
-}
-
-.tt-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.tt-row:first-of-type {
-  margin-top: 0;
-}
-
-/* 卡片内的分节小标题（往期同位列表） */
-.tt-sub {
-  margin-top: 8px;
-  padding-top: 7px;
-  border-top: 1px solid var(--border);
-  color: var(--faint);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.tt-chip {
-  width: 3px;
-  height: 12px;
-  flex: none;
-  border-radius: 999px; /* 两端全圆的胶囊形 */
-}
-
-.tt-label {
-  color: var(--sub);
-  white-space: nowrap;
-}
-
-.tt-val {
-  font-family: var(--font-mono);
-  margin-left: auto;
-  padding-left: 18px;
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.legend .legend-k:first-child {
+  margin-left: 0;
 }
 
 /* ── 提示与加载 ── */
 .notice {
   border-radius: var(--r-l);
   position: absolute;
-  top: 38px; /* 避开左上角 OHLC 读数行，窄窗口下不互相覆盖 */
+  top: 48px; /* 避开左上角 OHLC 读数行，窄窗口下不互相覆盖 */
   left: 50%;
   transform: translateX(-50%);
   animation: notice-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  max-width: calc(100% - 28px);
-  background: var(--panel);
+  gap: 12px;
+  padding: 10px 10px 10px 20px;
+  max-width: calc(100% - 40px);
+  background: var(--panel-2);
   border: 1px solid var(--border);
-  font-size: 13px;
+  box-shadow: var(--shadow-1);
+  font-size: 16px;
   color: var(--text);
 }
 
@@ -806,12 +821,12 @@ html:not([lang="en"]) .glyph-en { display: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: none;
-  font-size: 18px;
+  font-size: 22px;
   cursor: pointer;
   color: var(--sub);
   padding: 0;
@@ -852,12 +867,12 @@ html:not([lang="en"]) .glyph-en { display: none; }
 .sk-main {
   flex: 4;
   /* 隐约的横向网格线：暗示这里将是一张图 */
-  background-image: repeating-linear-gradient(to bottom, transparent 0 47px, var(--border) 47px 48px);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 59px, var(--border) 59px 60px);
 }
 
 .sk-sub {
   flex: 1;
-  border-top: 2px solid var(--border);
+  border-top: 1px solid var(--border);
 }
 
 .sk-pane::after,
@@ -883,29 +898,30 @@ html:not([lang="en"]) .glyph-en { display: none; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 0 24px;
+  gap: 18px;
+  padding: 0 30px;
   text-align: center;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.5;
   color: var(--sub);
 }
 
+/* Geist Button primary：反色实底（深色主题白底黑字，浅色主题黑底白字） */
 .sk-retry {
   height: var(--ctl-h);
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-s);
-  background: var(--ctl-track);
-  color: var(--text);
+  padding: 0 15px;
+  border: none;
+  border-radius: var(--r-m);
+  background: var(--text);
+  color: var(--bg);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 0.12s ease, transform 0.12s ease-out;
 }
 
-.sk-retry:hover { background: var(--hover); }
+.sk-retry:hover { opacity: 0.88; }
 .sk-retry:active { transform: scale(0.96); }
 
 /* 顶栏数值占位条：文字透明、底色成条，数据写入时 JS 移除 .skeleton */
@@ -922,8 +938,8 @@ html:not([lang="en"]) .glyph-en { display: none; }
 }
 
 /* 占位宽度≈真实读数宽度（$100,000.00 / +1.23%），数据写入时不跳版 */
-.stat.skeleton .price { min-width: 84px; }
-.stat.skeleton .chg { min-width: 44px; }
+.stat.skeleton .price { min-width: 105px; }
+.stat.skeleton .chg { min-width: 55px; }
 
 
 
@@ -942,8 +958,8 @@ html:not([lang="en"]) .glyph-en { display: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: rgb(0 0 0 / 0.55);
+  padding: 30px;
+  background: var(--overlay);
   animation: about-fade-in 0.16s ease-out;
 }
 
@@ -974,59 +990,118 @@ html:not([lang="en"]) .glyph-en { display: none; }
 .about-modal {
   display: flex;
   flex-direction: column;
-  width: min(680px, 100%);
+  width: min(850px, 100%);
   max-height: 100%;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--r-l);
   box-shadow: var(--shadow-xl);
+  overflow: hidden;
 }
+
+/* 分享截图弹窗：比说明弹窗更宽，预览图按比例缩放、可滚动 */
+.about-modal.shot-modal { width: auto; max-width: min(1350px, 100%); }
+
+.shot-body {
+  min-height: 0;
+  overflow: auto;
+  padding: 20px;
+  background: var(--panel-2);
+}
+
+.shot-body img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 250px);
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  border-radius: var(--r-m);
+  border: 1px solid var(--border);
+}
+
+.shot-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 15px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.shot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7.5px;
+  height: var(--ctl-h);
+  padding: 0 15px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text);
+  font: 500 16px var(--font-sans);
+  cursor: pointer;
+  transition: background-color 0.12s ease, opacity 0.12s ease;
+}
+
+.shot-btn:hover { background: var(--hover); }
+.shot-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* 主操作反色实底（与「重试」按钮同一语言） */
+.shot-btn.primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+
+.shot-btn.primary:hover { background: var(--text); opacity: 0.88; }
 
 .about-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 15px;
+  padding: 15px 15px 15px 30px;
   border-bottom: 1px solid var(--border);
 }
 
-.about-head b { font-size: 14px; }
+/* Geist headline */
+.about-head b { font-size: 20px; font-weight: 600; }
 
 .about-body {
-  padding: 16px 18px;
+  padding: 20px 30px 30px;
   overflow-y: auto;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.75;
   color: var(--sub);
 }
 
-.about-body section + section { margin-top: 16px; }
+.about-body section + section { margin-top: 20px; }
 
-/* 小节标题与顶栏 stat 标签同一套排版（11px/700/大写/加宽字距） */
+/* 小节标题与顶栏 stat 标签同一套排版（Geist label-mono） */
 .about-body h3 {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 700;
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0;
   color: var(--faint);
 }
 
-.about-body p { margin: 0 0 8px; }
+.about-body p { margin: 0 0 10px; }
 .about-body p:last-child { margin-bottom: 0; }
-.about-body ul { margin: 0; padding-left: 18px; }
-.about-body li { margin: 2px 0; }
+.about-body ul { margin: 0; padding-left: 22px; }
+.about-body li { margin: 2.5px 0; }
 .about-body b { color: var(--text); font-weight: 600; }
 
 /* 数据终端语言：数字与符号一律等宽 */
 .about-body code { font-family: var(--font-mono); color: var(--text); }
 
 .about-formula {
-  margin: 8px 0;
-  padding: 12px 14px;
+  margin: 10px 0;
+  padding: 15px 18px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.9;
   color: var(--text);
   white-space: pre;
@@ -1064,26 +1139,36 @@ html:not([lang="en"]) .glyph-en { display: none; }
 }
 
 /* 中等宽度：副标题是品牌区最宽元素，收起为单顶栏腾出空间 */
-@media (max-width: 1440px) {
+@media (max-width: 1800px) {
   .brand-sub { display: none; }
 }
 
+/* 再窄：品牌只留色块图标，把宽度让给读数与控件 */
+@media (max-width: 1600px) {
+  .brand-text { display: none; }
+}
+
+/* 再窄：外链按钮（X / GitHub）退场，常用操作优先 */
+@media (max-width: 1375px) {
+  .top-actions a.icon-btn { display: none; }
+}
+
 /* ── 移动端 ── */
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .topbar {
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 10px;
+    padding: 10px 15px;
   }
 
-  .price { font-size: 18px; }
+  .price { font-size: 22px; }
 
-  .seg button { padding: 0 9px; }
-  .toggle-btn { padding: 0 9px; }
+  .seg button { padding: 0 11px; }
+  .toggle-btn { padding: 0 11px; }
   .wave-scale { display: none; }
 
   .legend {
-    font-size: 10px;
-    left: 12px;
+    font-size: 12px;
+    left: 15px;
   }
 }

@@ -6,9 +6,12 @@
 //   同一函数），线下方不画。
 // 两个面板上下紧贴，两块填充拼接成视觉上连续的夹心区域；
 // 副图隐藏时其填充随标注一并卸载，主图仍填充到底边（自然退化）。
-// 牛市/熊市类型标签画在填充区域内部（贴底）。
-import { Primitive, seriesData, timeToLogical, drawTag } from './base.js';
-import { COLORS } from '../config.js';
+// 牛市/熊市类型画成主图底边的一条分段色带（周期时间轴）。
+import { Primitive, seriesData, timeToLogical } from './base.js';
+import { COLORS, FONT } from '../config.js';
+
+const RIBBON_H = 22;   // 阶段色带高度
+const RIBBON_PAD = 10; // 文字与色段左右边缘的留白
 import { waveIndexAt } from '../blocks.js';
 
 // 真实价格覆盖的下标范围 [首根, 末根真实 bar]，按数据数组身份缓存
@@ -37,7 +40,7 @@ export class PhaseArea extends Primitive {
     this._label = label;
     this._labelColor = labelColor;
     if (label) {
-      // 标签与填充同层（'bottom'）：价格折线永远在标签之上，不被遮挡
+      // 色带与填充同层（'bottom'）：价格折线永远在色带之上，不被遮挡
       this._views.push(this._makeView('bottom', (ctx, media) => this._drawLabel(ctx, media)));
     }
   }
@@ -66,7 +69,9 @@ export class PhaseArea extends Primitive {
     // 区间边界不与 K 线桶对齐（78,750 不是桶宽的整数倍）：内容按整根
     // K 线取点，再用矩形裁剪在精确边界处切齐
     const cl = Math.max(x1, 0);
-    ctx.rect(cl, 0, Math.min(x2, media.width) - cl, media.height);
+    // 主图底边的色带行由 _drawLabel 用同一底色铺满，填充不进入，避免叠色
+    const clipH = this._label ? media.height - RIBBON_H : media.height;
+    ctx.rect(cl, 0, Math.min(x2, media.width) - cl, clipH);
     ctx.clip();
     ctx.fillStyle = this._fill;
     if (this._mode === 'wave') {
@@ -120,21 +125,29 @@ export class PhaseArea extends Primitive {
     ctx.restore();
   }
 
-  // 类型标签：水平取可见区间的左 1/4 处——减半恰在牛市区间正中，
-  // 放中点会骑在减半竖线上引起归属误解，1/4 处永不与之重合，
-  // 牛熊统一同一节奏；垂直贴主图底边（价格与狼波指数面板的
-  // 分隔线之上），填充延伸到底边，标签必然落在色块内。
-  // 区间滚出屏幕或剩余可见宽度太窄时不画
+  // 阶段色带：贴主图底边（与指数窗格的交界）画一段与本区间等宽的色条，
+  // 段内靠左写「牛市 / 熊市」，无边框。区间左端滚出屏幕时文字贴住屏幕
+  // 左缘跟着走，右端逼近时随色段一起退出；色段放不下文字时只留色条。
+  // 色条就是区间底色本身（与上方填充同色、不另加高亮），相邻色段首尾相接不留缝
   _drawLabel(ctx, media) {
     const b0 = this._bounds(media);
     if (!b0) return;
     const lx1 = Math.max(b0.x1, 0);
     const lx2 = Math.min(b0.x2, media.width);
-    if (lx2 - lx1 < 64) return;
-    drawTag(ctx, lx1 + (lx2 - lx1) * 0.25, media.height - 18, this._label, {
-      bg: COLORS.tagBg,
-      color: this._labelColor,
-      anchor: 'center',
-    });
+    if (lx2 - lx1 < 2) return;
+    const top = media.height - RIBBON_H;
+    ctx.save();
+    ctx.fillStyle = this._fill;
+    ctx.fillRect(Math.round(lx1), top, Math.round(lx2) - Math.round(lx1), RIBBON_H);
+    ctx.font = `600 14px ${FONT}`;
+    const tw = ctx.measureText(this._label).width;
+    if (lx2 - lx1 >= tw + RIBBON_PAD * 2) {
+      const tx = Math.min(lx1 + RIBBON_PAD, lx2 - RIBBON_PAD - tw);
+      ctx.fillStyle = this._labelColor;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(this._label, tx, top + RIBBON_H / 2 + 0.5);
+    }
+    ctx.restore();
   }
 }
