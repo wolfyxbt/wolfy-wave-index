@@ -1,0 +1,36 @@
+# 每个 PR 自动检查两件事：指数计算正确；页面能打开且没有脚本报错。
+# 行情与链上数据都是 tests/ 里的固定模拟数据，不依赖任何交易所接口。
+name: Check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Index calculation
+        run: node --test --test-force-exit tests/index.test.mjs
+
+      # 唯一的依赖，只装在检查环境里；浏览器用运行环境自带的 Chrome，不另行下载
+      - name: Install browser driver
+        if: ${{ !cancelled() }}
+        run: npm install --no-save --no-package-lock playwright-core@1.66.1
+
+      - name: Page opens without script errors
+        if: ${{ !cancelled() }}
+        run: node --test --test-force-exit tests/page.test.mjs

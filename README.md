@@ -75,6 +75,15 @@ python3 -m http.server 8080
 
 不能直接双击 index.html（`file://` 下无法 fetch 本地数据文件）。
 
+## 自动检查
+
+每个 PR 会自动运行 [`.github/workflows/check.yml`](.github/workflows/check.yml)：核对指数计算，并用真实浏览器打开页面确认没有脚本报错。行情与链上数据都是固定的模拟数据，不访问交易所。本地运行（需要 Node.js 22 与 Chrome）：
+
+```bash
+npm install --no-save --no-package-lock playwright-core@1.66.1
+node --test --test-force-exit tests/*.test.mjs
+```
+
 ## 部署
 
 纯静态，无构建步骤。GitHub Pages：Settings → Pages → `main` 分支根目录即可（仓库已含 `.nojekyll`）。
@@ -167,6 +176,15 @@ python3 -m http.server 8080
 ```
 
 Opening index.html via `file://` won't work (local data files can't be fetched).
+
+## Checks
+
+Every PR runs [`.github/workflows/check.yml`](.github/workflows/check.yml): it verifies the index calculation and opens the page in a real browser to confirm there are no script errors. Market and chain data are fixed mocks; no exchange is contacted. To run locally (Node.js 22 and Chrome required):
+
+```bash
+npm install --no-save --no-package-lock playwright-core@1.66.1
+node --test --test-force-exit tests/*.test.mjs
+```
 
 ## Deploy
 
